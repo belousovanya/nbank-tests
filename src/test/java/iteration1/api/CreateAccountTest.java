@@ -1,14 +1,14 @@
 package iteration1.api;
 
 import io.restassured.specification.RequestSpecification;
-import models.AccountResponse;
-import models.CreateUserRequest;
+import api.models.AccountResponse;
+import api.models.CreateUserRequest;
 import org.junit.jupiter.api.Test;
-import requests.skelethon.Endpoint;
-import requests.skelethon.ValidatedRequests;
-import requests.steps.AdminSteps;
-import requests.steps.UserSteps;
-import specs.RequestSpecs;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.ValidatedRequests;
+import api.requests.steps.AdminSteps;
+import api.requests.steps.UserSteps;
+import api.specs.RequestSpecs;
 
 import java.util.List;
 
