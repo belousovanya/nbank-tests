@@ -1,26 +1,26 @@
 package iteration2.api;
 
 import common.BaseTest;
-import generators.RandomData;
-import generators.RandomModelGenerator;
+import api.generators.RandomData;
+import api.generators.RandomModelGenerator;
 import io.restassured.specification.RequestSpecification;
-import models.CreateUserRequest;
-import models.CustomerNameRequest;
-import models.CustomerResponse;
-import models.UpdateProfileResponse;
-import models.comparison.ModelAssertions;
+import api.models.CreateUserRequest;
+import api.models.CustomerNameRequest;
+import api.models.CustomerResponse;
+import api.models.UpdateProfileResponse;
+import api.models.comparison.ModelAssertions;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.skelethon.Endpoint;
-import requests.skelethon.ValidatedRequests;
-import requests.skelethon.requesters.CrudRequester;
-import requests.steps.AdminSteps;
-import requests.steps.UserSteps;
-import specs.RequestSpecs;
-import specs.ResponseSpecs;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.ValidatedRequests;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.AdminSteps;
+import api.requests.steps.UserSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 
 import java.util.stream.Stream;
 
