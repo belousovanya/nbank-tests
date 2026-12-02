@@ -1,12 +1,12 @@
 package iteration1.ui;
 
-import api.constants.AuthConstants;
 import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.CreateUserResponse;
 import api.models.comparison.ModelAssertions;
 import api.requests.steps.AdminSteps;
 import com.codeborne.selenide.Condition;
+import common.BaseUiTest;
 import org.junit.jupiter.api.Test;
 import ui.pages.AdminPanel;
 import ui.pages.BankAlert;
@@ -18,10 +18,7 @@ public class CreateUserTest extends BaseUiTest {
     @Test
     public void adminCanCreateUserTest() {
         // ШАГ 1: админ залогинился в банке
-        CreateUserRequest admin = CreateUserRequest.builder()
-                .username(AuthConstants.ADMIN_USERNAME)
-                .password(AuthConstants.ADMIN_PASSWORD)
-                .build();
+        CreateUserRequest admin = CreateUserRequest.getAdmin();
 
         authAsUser(admin);
 
@@ -52,10 +49,7 @@ public class CreateUserTest extends BaseUiTest {
     @Test
     public void adminCannotCreateUserWithInvalidDataTest() {
         // ШАГ 1: админ залогинился в банке
-        CreateUserRequest admin = CreateUserRequest.builder()
-                .username(AuthConstants.ADMIN_USERNAME)
-                .password(AuthConstants.ADMIN_PASSWORD)
-                .build();
+        CreateUserRequest admin = CreateUserRequest.getAdmin();
 
         authAsUser(admin);
 
