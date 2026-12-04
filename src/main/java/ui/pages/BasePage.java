@@ -10,8 +10,8 @@ import static com.codeborne.selenide.Selenide.switchTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public abstract class BasePage<T extends BasePage> {
-    protected SelenideElement usernameInput = $(Selectors.byAttribute("placeholder", "Username"));
-    protected SelenideElement passwordInput = $(Selectors.byAttribute("placeholder", "Password"));
+    protected final SelenideElement usernameInput = $(Selectors.byAttribute("placeholder", "Username"));
+    protected final SelenideElement passwordInput = $(Selectors.byAttribute("placeholder", "Password"));
 
     public abstract String url();
 

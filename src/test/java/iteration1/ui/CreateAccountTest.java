@@ -5,6 +5,7 @@ import api.models.CreateUserRequest;
 import api.requests.steps.AdminSteps;
 import api.requests.steps.UserSteps;
 import api.specs.RequestSpecs;
+import common.BaseUiTest;
 import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
 import ui.pages.UserDashboard;
@@ -27,12 +28,12 @@ public class CreateAccountTest extends BaseUiTest {
 
         // ШАГИ ТЕСТА
         // ШАГ 4: юзер создает аккаунт
-        new UserDashboard().open().createNewAccount();
-
         // ШАГ 5: проверка, что аккаунт создался на UI
-        new UserDashboard().checkAlertMessageAndAccept(
-                BankAlert.NEW_ACCOUNT_CREATED.getMessage()
-        );
+        new UserDashboard().open()
+                .createNewAccount()
+                .checkAlertMessageAndAccept(
+                        BankAlert.NEW_ACCOUNT_CREATED.getMessage()
+                );
 
         // ШАГ 6: проверка, что аккаунт был создан на API
         UserSteps userSteps = new UserSteps(
