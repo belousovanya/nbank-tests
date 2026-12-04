@@ -40,4 +40,8 @@ public class EditProfilePage extends BasePage<EditProfilePage> {
         nameInput.shouldHave(Condition.exactValue(""));
         return this;
     }
+
+    public UserDashboard goToUserDashboard() {
+        return new UserDashboard().open();
+    }
 }

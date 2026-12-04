@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
 import ui.pages.EditProfilePage;
-import ui.pages.UserDashboard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,26 +32,24 @@ public class ChangeUserNameTest extends BaseUiTest {
         // ШАГ 1: логинимся под пользователем и открываем /edit-profile
         authAsUser(user);
 
-        EditProfilePage editProfilePage = new EditProfilePage().open();
-
-        // ШАГ 2: ждём загрузки профиля, вводим новое имя и сохраняем
         String newName = RandomData.getName();
 
-        editProfilePage.checkCurrentName(initialName);
-        editProfilePage.changeName(newName);
-        editProfilePage.saveChanges();
-
+        // ШАГ 2: ждём загрузки профиля, вводим новое имя и сохраняем
         // ШАГ 3: проверка алерта
-        editProfilePage.checkAlertMessageAndAccept(
-                BankAlert.NAME_UPDATED_SUCCESSFULLY
-                        .getMessage()
-        );
+        // ШАГ 4: проверка имени на UI
+        new EditProfilePage().open()
+                .checkCurrentName(initialName)
+                .changeName(newName)
+                .saveChanges()
+                .checkAlertMessageAndAccept(
+                        BankAlert.NAME_UPDATED_SUCCESSFULLY
+                                .getMessage()
+                )
+                .goToUserDashboard()
+                .checkWelcomeText(newName);
 
-        // ШАГ 4: проверка имени через API
+        // ШАГ 5: проверка имени через API
         assertThat(userSteps.getProfile().getName()).isEqualTo(newName);
-
-        // ШАГ 5: проверка имени на UI
-        new UserDashboard().open().checkWelcomeText(newName);
     }
 
     @Test
@@ -60,21 +57,19 @@ public class ChangeUserNameTest extends BaseUiTest {
         // ШАГ 1: логинимся под пользователем и открываем /edit-profile
         authAsUser(user);
 
-        EditProfilePage editProfilePage = new EditProfilePage().open();
-
         // ШАГ 2: ждём загрузки профиля, вводим невалидное имя (одно слово) и сохраняем
         String newName = RandomData.getNamePart();
 
-        editProfilePage.checkCurrentName(initialName);
-        editProfilePage.changeName(newName);
-        editProfilePage.saveChanges();
+        new EditProfilePage().open()
+                .checkCurrentName(initialName)
+                .changeName(newName)
+                .saveChanges()
+                .checkAlertMessageAndAccept(
+                        BankAlert.NAME_MUST_CONTAIN_TWO_WORDS
+                                .getMessage()
+                );
 
-        // ШАГ 3: проверка алерта
-        editProfilePage.checkAlertMessageAndAccept(
-                BankAlert.NAME_MUST_CONTAIN_TWO_WORDS
-                        .getMessage()
-        );
-
+        // ШАГ 3: проверка алерта выполнена в общей UI-цепочке
         // ШАГ 4: проверка через API, что имя не изменилось
         assertThat(userSteps.getProfile().getName()).isEqualTo(initialName);
     }
@@ -84,21 +79,16 @@ public class ChangeUserNameTest extends BaseUiTest {
         // ШАГ 1: логинимся под пользователем и открываем /edit-profile
         authAsUser(user);
 
-        EditProfilePage editProfilePage = new EditProfilePage().open();
-
         // ШАГ 2: ждём загрузки профиля и вводим пустое имя
-        String newName = "";
-
-        editProfilePage.checkCurrentName(initialName);
-        editProfilePage.clearName();
-        editProfilePage.changeName(newName);
-        editProfilePage.saveChanges();
-
         // ШАГ 3: проверка алерта
-        editProfilePage.checkAlertMessageAndAccept(
-                BankAlert.PLEASE_ENTER_VALID_NAME
-                        .getMessage()
-        );
+        new EditProfilePage().open()
+                .checkCurrentName(initialName)
+                .clearName()
+                .saveChanges()
+                .checkAlertMessageAndAccept(
+                        BankAlert.PLEASE_ENTER_VALID_NAME
+                                .getMessage()
+                );
 
         // ШАГ 4: проверка через API, что имя не изменилось
         assertThat(userSteps.getProfile().getName()).isEqualTo(initialName);
@@ -109,18 +99,16 @@ public class ChangeUserNameTest extends BaseUiTest {
         // ШАГ 1: логинимся под пользователем и открываем /edit-profile
         authAsUser(user);
 
-        EditProfilePage editProfilePage = new EditProfilePage().open();
-
         // ШАГ 2: ждём загрузки профиля и вводим то же имя, что сейчас
-        editProfilePage.checkCurrentName(initialName);
-        editProfilePage.changeName(initialName);
-        editProfilePage.saveChanges();
-
         // ШАГ 3: проверка алерта
-        editProfilePage.checkAlertMessageAndAccept(
-                BankAlert.NEW_NAME_IS_SAME_AS_CURRENT
-                        .getMessage()
-        );
+        new EditProfilePage().open()
+                .checkCurrentName(initialName)
+                .changeName(initialName)
+                .saveChanges()
+                .checkAlertMessageAndAccept(
+                        BankAlert.NEW_NAME_IS_SAME_AS_CURRENT
+                                .getMessage()
+                );
 
         // ШАГ 4: проверка через API, что имя не изменилось
         assertThat(userSteps.getProfile().getName()).isEqualTo(initialName);

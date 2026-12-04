@@ -58,17 +58,15 @@ public class CreateUserTest extends BaseUiTest {
                 RandomModelGenerator.generate(CreateUserRequest.class);
         newUser.setUsername("a");
 
-        AdminPanel adminPanel = new AdminPanel().open()
-                .createUser(newUser.getUsername(), newUser.getPassword());
-
         // ШАГ 3: проверка, что алерт "Username must be between 3 and 15 characters"
-        adminPanel.checkAlertMessageAndAccept(
-                BankAlert.USERNAME_MUST_BE_BETWEEN_3_AND_15_CHARACTERS
-                        .getMessage()
-        );
-
         // ШАГ 4: проверка, что юзер НЕ отображается на UI
-        adminPanel.getAllUsers()
+        new AdminPanel().open()
+                .createUser(newUser.getUsername(), newUser.getPassword())
+                .checkAlertMessageAndAccept(
+                        BankAlert.USERNAME_MUST_BE_BETWEEN_3_AND_15_CHARACTERS
+                                .getMessage()
+                )
+                .getAllUsers()
                 .findBy(Condition.exactText(
                         newUser.getUsername() + "\nUSER"
                 ))
