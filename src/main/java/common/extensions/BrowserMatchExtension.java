@@ -1,6 +1,6 @@
 package common.extensions;
 
-import com.codeborne.selenide.Configuration;
+import api.configs.Config;
 import common.annotations.Browsers;
 import org.junit.jupiter.api.extension.ConditionEvaluationResult;
 import org.junit.jupiter.api.extension.ExecutionCondition;
@@ -19,15 +19,15 @@ public class BrowserMatchExtension implements ExecutionCondition {
             return ConditionEvaluationResult.enabled("Нет ограничений к браузеру");
         }
 
-        String currentBrowser = Configuration.browser;
+        String currentBrowser = Config.getProperty("browser");
         boolean matches = Arrays.stream(annotation.value())
-                .anyMatch(browser -> browser.equals(currentBrowser));
+                .anyMatch(browser -> browser.equalsIgnoreCase(currentBrowser));
 
         if (matches) {
             return ConditionEvaluationResult.enabled("Текущий браузер удовлетворяет условию: " + currentBrowser);
         } else {
-            return ConditionEvaluationResult.disabled("Тест пропущен, так как текущий браузер " + currentBrowser +
-                    " не находится в списке допустимых браузеров для теста: " + Arrays.toString(annotation.value()));
+            return ConditionEvaluationResult.disabled("Тест пропущен, так как текущий браузер " + currentBrowser
+                    + " не находится в списке допустимых браузеров для теста: " + Arrays.toString(annotation.value()));
         }
     }
 }

@@ -14,25 +14,21 @@ import java.util.List;
 public class UserSessionExtension implements BeforeEachCallback {
     @Override
     public void beforeEach(ExtensionContext context) throws Exception {
-        // Шаг 1: Проверка, что у теста есть аннотация @UserSession
+        SessionStorage.clear();
+
         UserSession annotation = context.getRequiredTestMethod().getAnnotation(UserSession.class);
+        if (annotation == null) {
+            annotation = context.getRequiredTestClass().getAnnotation(UserSession.class);
+        }
+
         if (annotation != null) {
-            int userCount = annotation.value();
-
-            SessionStorage.clear();
-
             List<CreateUserRequest> users = new LinkedList<>();
-
-            for (int i = 0; i < userCount; i++) {
-                CreateUserRequest user = AdminSteps.createUser();
-                users.add(user);
+            for (int i = 0; i < annotation.value(); i++) {
+                users.add(AdminSteps.createUser());
             }
-
             SessionStorage.addUsers(users);
 
-            int authAsUser = annotation.auth();
-
-            BasePage.authAsUser(SessionStorage.getUser(authAsUser));
+            BasePage.authAsUser(SessionStorage.getUser(annotation.auth()));
         }
     }
 }

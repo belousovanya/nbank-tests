@@ -3,6 +3,10 @@ package ui.elements;
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
 
+/**
+ * Один пользователь из списка "All Users" в админке:
+ * <li>username <span class="badge">ROLE</span></li>
+ */
 @Getter
 public class UserBage extends BaseElement {
     private final String username;
@@ -10,8 +14,9 @@ public class UserBage extends BaseElement {
 
     public UserBage(SelenideElement element) {
         super(element);
-        String[] parts = element.getText().split("\n");
-        username = parts[0];
-        role = parts[1];
+        // имя лежит в <li> просто текстом, без своего тега: берём только собственный текст элемента, без текста дочерних
+        username = element.getOwnText().trim();
+        // роль лежит в отдельном бейдже внутри элемента
+        role = find(".badge").getText().trim();
     }
 }
