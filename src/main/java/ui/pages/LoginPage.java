@@ -5,7 +5,7 @@ import com.codeborne.selenide.SelenideElement;
 import static com.codeborne.selenide.Selenide.$;
 
 public class LoginPage extends BasePage<LoginPage> {
-    private SelenideElement button = $("button");
+    private final SelenideElement button = $("button");
 
     @Override
     public String url() {
