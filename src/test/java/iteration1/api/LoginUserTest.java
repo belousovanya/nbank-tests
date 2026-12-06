@@ -19,9 +19,11 @@ import java.util.List;
 public class LoginUserTest extends BaseTest {
     @Test
     public void adminCanGenerateAuthTokenTest() {
+        CreateUserRequest admin = CreateUserRequest.getAdmin();
+
         LoginUserRequest adminLogin = LoginUserRequest.builder()
-                .username(AuthConstants.ADMIN_USERNAME)
-                .password(AuthConstants.ADMIN_PASSWORD)
+                .username(admin.getUsername())
+                .password(admin.getPassword())
                 .build();
 
         ValidatableResponse loginResponse = new CrudRequester(
@@ -33,7 +35,7 @@ public class LoginUserTest extends BaseTest {
         LoginUserResponse response = loginResponse.extract().as(LoginUserResponse.class);
         String authHeader = loginResponse.extract().header(AuthConstants.HEADER_AUTHORIZATION);
 
-        softly.assertThat(response.getUsername()).isEqualTo(AuthConstants.ADMIN_USERNAME);
+        softly.assertThat(response.getUsername()).isEqualTo(admin.getUsername());
         softly.assertThat(response.getRole()).isEqualTo(UserRole.ADMIN.name());
 
         List<CustomerResponse> users = new ValidatedRequests(RequestSpecs.withAuthHeader(authHeader))
