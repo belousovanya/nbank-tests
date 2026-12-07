@@ -1,9 +1,9 @@
 package ui.pages;
 
-import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
+import common.utils.RetryUtils;
 import lombok.Getter;
 import ui.elements.UserBage;
 
@@ -28,9 +28,13 @@ public class AdminPanel extends BasePage<AdminPanel> {
         return this;
     }
 
-    public AdminPanel waitForUserInList(String username) {
-        usersList().findBy(Condition.text(username)).shouldBe(Condition.visible);
-        return this;
+    public UserBage findUserByUsername(String username) {
+        return RetryUtils.retry(
+                () -> getAllUsers().stream().filter(it -> it.getUsername().equals(username)).findAny().orElse(null),
+                result -> result != null,
+                3,
+                1000
+        );
     }
 
     public List<UserBage> getAllUsers() {

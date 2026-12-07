@@ -23,13 +23,12 @@ public class CreateUserTest extends BaseUiTest {
     public void adminCanCreateUserTest() {
         CreateUserRequest newUser = RandomModelGenerator.generate(CreateUserRequest.class);
 
-        List<UserBage> users = new AdminPanel().open()
+        UserBage newUserBage = new AdminPanel().open()
                 .createUser(newUser.getUsername(), newUser.getPassword())
                 .checkAlertMessageAndAccept(BankAlert.USER_CREATED_SUCCESSFULLY.getMessage())
-                .waitForUserInList(newUser.getUsername())
-                .getAllUsers();
+                .findUserByUsername(newUser.getUsername());
 
-        assertThat(users).extracting(UserBage::getUsername).contains(newUser.getUsername());
+        assertThat(newUserBage).as("UserBage should exist on Dashboard after user creation").isNotNull();
 
         CreateUserResponse createdUser = AdminSteps.getAllUsers().stream()
                 .filter(user -> user.getUsername().equals(newUser.getUsername()))
