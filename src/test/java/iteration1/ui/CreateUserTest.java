@@ -12,8 +12,6 @@ import ui.elements.UserBage;
 import ui.pages.AdminPanel;
 import ui.pages.BankAlert;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CreateUserTest extends BaseUiTest {
@@ -26,9 +24,11 @@ public class CreateUserTest extends BaseUiTest {
         UserBage newUserBage = new AdminPanel().open()
                 .createUser(newUser.getUsername(), newUser.getPassword())
                 .checkAlertMessageAndAccept(BankAlert.USER_CREATED_SUCCESSFULLY.getMessage())
-                .findUserByUsername(newUser.getUsername());
+                .waitForUserByUsername(newUser.getUsername());
 
-        assertThat(newUserBage).as("UserBage should exist on Dashboard after user creation").isNotNull();
+        assertThat(newUserBage.getRole())
+                .as("Роль нового пользователя в списке All Users")
+                .isEqualTo(newUser.getRole());
 
         CreateUserResponse createdUser = AdminSteps.getAllUsers().stream()
                 .filter(user -> user.getUsername().equals(newUser.getUsername()))
@@ -41,15 +41,20 @@ public class CreateUserTest extends BaseUiTest {
     @Test
     @AdminSession
     public void adminCannotCreateUserWithInvalidDataTest() {
+        CreateUserRequest existingUser = AdminSteps.createUser();
+
         CreateUserRequest newUser = RandomModelGenerator.generate(CreateUserRequest.class);
         newUser.setUsername("a");
 
-        List<UserBage> users = new AdminPanel().open()
+        AdminPanel adminPanel = new AdminPanel().open()
                 .createUser(newUser.getUsername(), newUser.getPassword())
-                .checkAlertMessageAndAccept(BankAlert.USERNAME_MUST_BE_BETWEEN_3_AND_15_CHARACTERS.getMessage())
-                .getAllUsers();
+                .checkAlertMessageAndAccept(BankAlert.USERNAME_MUST_BE_BETWEEN_3_AND_15_CHARACTERS.getMessage());
 
-        assertThat(users).extracting(UserBage::getUsername).doesNotContain(newUser.getUsername());
+        adminPanel.waitForUserByUsername(existingUser.getUsername());
+
+        assertThat(adminPanel.findUserByUsername(newUser.getUsername()))
+                .as("Пользователь с невалидным username не должен появиться в списке All Users")
+                .isNull();
 
         long usersWithSameUsernameAsNewUser = AdminSteps.getAllUsers().stream()
                 .filter(user -> user.getUsername().equals(newUser.getUsername()))

@@ -3,31 +3,42 @@ package common.utils;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-public class RetryUtils {
-    public static <T> T retry(
-            Supplier<T> action,
-            Predicate<T> condition,
-            int maxAttempts,
-            long delayMillis) {
+public final class RetryUtils {
+    private RetryUtils() {}
 
+    public static <T> T retry(String description,
+                              Supplier<T> action,
+                              Predicate<T> condition,
+                              int maxAttempts,
+                              long delayMillis) {
         T result = null;
-        int attempts = 0;
+        Throwable lastError = null;
 
-        while (attempts < maxAttempts) {
-            attempts++;
-            result = action.get();
-
-            if (condition.test(result)) {
-                return result;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                result = action.get();
+                if (condition.test(result)) {
+                    return result;
+                }
+            } catch (RuntimeException | AssertionError e) {
+                lastError = e;
             }
 
-            try {
-                Thread.sleep(delayMillis);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
+            if (attempt < maxAttempts) {
+                pause(delayMillis);
             }
         }
 
-        throw new RuntimeException("Retry failed after " + maxAttempts + " attempts!");
+        throw new RuntimeException("Не дождались: " + description
+                + ". Попыток: " + maxAttempts + ", последний результат: " + result, lastError);
+    }
+
+    private static void pause(long delayMillis) {
+        try {
+            Thread.sleep(delayMillis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Retry прерван", e);
+        }
     }
 }

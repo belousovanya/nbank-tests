@@ -1,5 +1,6 @@
 package ui.pages;
 
+import api.configs.Config;
 import api.models.CreateUserRequest;
 import api.specs.RequestSpecs;
 import com.codeborne.selenide.ElementsCollection;
@@ -9,6 +10,7 @@ import com.codeborne.selenide.SelenideElement;
 import org.openqa.selenium.Alert;
 import ui.elements.BaseElement;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.function.Function;
 
@@ -16,6 +18,8 @@ import static com.codeborne.selenide.Selenide.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public abstract class BasePage<T extends BasePage> {
+    private static final Duration ALERT_TIMEOUT = Duration.ofMillis(Long.parseLong(Config.getProperty("uiAlertTimeout")));
+
     protected final SelenideElement usernameInput = $(Selectors.byAttribute("placeholder", "Username"));
     protected final SelenideElement passwordInput = $(Selectors.byAttribute("placeholder", "Password"));
 
@@ -30,7 +34,7 @@ public abstract class BasePage<T extends BasePage> {
     }
 
     public T checkAlertMessageAndAccept(String bankAlert) {
-        Alert alert = switchTo().alert();
+        Alert alert = switchTo().alert(ALERT_TIMEOUT);
         assertThat(alert.getText()).contains(bankAlert);
         alert.accept();
         return (T) this;
