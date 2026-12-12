@@ -1,5 +1,6 @@
 package ui.pages;
 
+import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
@@ -8,8 +9,8 @@ import static com.codeborne.selenide.Selenide.$;
 
 @Getter
 public class UserDashboard extends BasePage<UserDashboard> {
-    private SelenideElement welcomeText = $(Selectors.byClassName("welcome-text"));
-    private SelenideElement createNewAccount = $(Selectors.byText("➕ Create New Account"));
+    private final SelenideElement welcomeText = $(Selectors.byClassName("welcome-text"));
+    private final SelenideElement createNewAccount = $(Selectors.byText("➕ Create New Account"));
 
     @Override
     public String url() {
@@ -18,6 +19,11 @@ public class UserDashboard extends BasePage<UserDashboard> {
 
     public UserDashboard createNewAccount() {
         createNewAccount.click();
+        return this;
+    }
+
+    public UserDashboard checkWelcomeText(String name) {
+        welcomeText.shouldHave(Condition.text("Welcome, " + name + "!"));
         return this;
     }
 }
