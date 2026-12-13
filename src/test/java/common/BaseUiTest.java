@@ -25,6 +25,7 @@ public class BaseUiTest extends BaseTest {
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = browserSizeFor(Config.getProperty("environment"));
         Configuration.timeout = Long.parseLong(Config.getProperty("uiTimeout"));
+        Configuration.headless = true;
 
         Configuration.browserCapabilities.setCapability("selenoid:options",
                 Map.of("enableVNC", true, "enableLog", true)
