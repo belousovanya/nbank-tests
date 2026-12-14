@@ -1,5 +1,6 @@
 package api.models;
 
+import api.configs.Config;
 import api.constants.AuthConstants;
 import api.generators.GeneratingRule;
 import lombok.AllArgsConstructor;
@@ -22,4 +23,12 @@ public class CreateUserRequest extends BaseModel {
 
     @GeneratingRule(regex = AuthConstants.ROLE_USER)
     private String role;
+
+    public static CreateUserRequest getAdmin() {
+        return CreateUserRequest.builder()
+                .username(Config.getProperty("admin.username"))
+                .password(Config.getProperty("admin.password"))
+                .role(UserRole.ADMIN.name())
+                .build();
+    }
 }

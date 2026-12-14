@@ -2,6 +2,7 @@ package api.specs;
 
 import api.configs.Config;
 import api.constants.AuthConstants;
+import api.models.CreateUserRequest;
 import api.models.LoginUserRequest;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.CrudRequester;
@@ -35,7 +36,9 @@ public class RequestSpecs {
     }
 
     public static RequestSpecification adminSpec() {
-        return authAsUser(AuthConstants.ADMIN_USERNAME, AuthConstants.ADMIN_PASSWORD);
+        CreateUserRequest admin = CreateUserRequest.getAdmin();
+
+        return authAsUser(admin.getUsername(), admin.getPassword());
     }
 
     public static RequestSpecification withAuthHeader(String authHeader) {

@@ -1,11 +1,10 @@
-package iteration1.ui;
+package common;
 
 import api.configs.Config;
 import api.models.CreateUserRequest;
 import api.specs.RequestSpecs;
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.Selenide;
-import common.BaseTest;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.Map;
