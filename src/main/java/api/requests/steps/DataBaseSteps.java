@@ -1,10 +1,14 @@
 package api.requests.steps;
 
 import api.dao.AccountDao;
+import api.dao.TransactionDao;
 import api.dao.UserDao;
+import api.database.Columns;
 import api.database.Condition;
 import api.database.DBRequest;
 import api.database.Table;
+
+import java.util.List;
 
 /**
  * Шаги для чтения данных из БД. Внутри спрятан билдер запроса,
@@ -15,11 +19,13 @@ public class DataBaseSteps {
     private DataBaseSteps() {
     }
 
+    // ---------- customers ----------
+
     public static UserDao getUserByUsername(String username) {
         return DBRequest.builder()
                 .requestType(DBRequest.RequestType.SELECT)
                 .table(Table.CUSTOMERS)
-                .where(Condition.equalTo("username", username))
+                .where(Condition.equalTo(Columns.Customers.USERNAME, username))
                 .extractAs(UserDao.class);
     }
 
@@ -27,15 +33,17 @@ public class DataBaseSteps {
         return DBRequest.builder()
                 .requestType(DBRequest.RequestType.SELECT)
                 .table(Table.CUSTOMERS)
-                .where(Condition.equalTo("id", id))
+                .where(Condition.equalTo(Columns.ID, id))
                 .extractAs(UserDao.class);
     }
+
+    // ---------- accounts ----------
 
     public static AccountDao getAccountByAccountNumber(String accountNumber) {
         return DBRequest.builder()
                 .requestType(DBRequest.RequestType.SELECT)
                 .table(Table.ACCOUNTS)
-                .where(Condition.equalTo("account_number", accountNumber))
+                .where(Condition.equalTo(Columns.Accounts.ACCOUNT_NUMBER, accountNumber))
                 .extractAs(AccountDao.class);
     }
 
@@ -43,7 +51,30 @@ public class DataBaseSteps {
         return DBRequest.builder()
                 .requestType(DBRequest.RequestType.SELECT)
                 .table(Table.ACCOUNTS)
-                .where(Condition.equalTo("id", id))
+                .where(Condition.equalTo(Columns.ID, id))
                 .extractAs(AccountDao.class);
+    }
+
+    public static List<AccountDao> getAccountsByCustomerId(long customerId) {
+        return DBRequest.builder()
+                .requestType(DBRequest.RequestType.SELECT)
+                .table(Table.ACCOUNTS)
+                .where(Condition.equalTo(Columns.Accounts.CUSTOMER_ID, customerId))
+                .orderBy(Columns.ID)
+                .extractAllAs(AccountDao.class);
+    }
+
+    // ---------- transactions ----------
+
+    /**
+     * Все транзакции счёта в порядке создания (по id).
+     */
+    public static List<TransactionDao> getTransactionsByAccountId(long accountId) {
+        return DBRequest.builder()
+                .requestType(DBRequest.RequestType.SELECT)
+                .table(Table.TRANSACTIONS)
+                .where(Condition.equalTo(Columns.Transactions.ACCOUNT_ID, accountId))
+                .orderBy(Columns.ID)
+                .extractAllAs(TransactionDao.class);
     }
 }

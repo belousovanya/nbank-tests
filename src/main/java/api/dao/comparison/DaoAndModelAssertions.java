@@ -1,5 +1,6 @@
 package api.dao.comparison;
 
+import api.dao.BaseDao;
 import api.models.BaseModel;
 import api.models.comparison.ModelComparator;
 import api.models.comparison.ModelComparisonConfigLoader;
@@ -14,15 +15,15 @@ public class DaoAndModelAssertions extends AbstractAssert<DaoAndModelAssertions,
     private static final String CONFIG_FILE = "dao-comparison.properties";
 
     private final BaseModel apiModel;
-    private final Object daoModel;
+    private final BaseDao daoModel;
 
-    private DaoAndModelAssertions(BaseModel apiModel, Object daoModel) {
+    private DaoAndModelAssertions(BaseModel apiModel, BaseDao daoModel) {
         super(apiModel, DaoAndModelAssertions.class);
         this.apiModel = apiModel;
         this.daoModel = daoModel;
     }
 
-    public static DaoAndModelAssertions assertThat(BaseModel apiModel, Object daoModel) {
+    public static DaoAndModelAssertions assertThat(BaseModel apiModel, BaseDao daoModel) {
         return new DaoAndModelAssertions(apiModel, daoModel);
     }
 
