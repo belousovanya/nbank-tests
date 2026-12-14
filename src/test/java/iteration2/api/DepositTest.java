@@ -1,29 +1,36 @@
 package iteration2.api;
 
-import common.AccountLimits;
-import common.BaseTest;
-import common.annotations.Bug;
+import api.dao.AccountDao;
+import api.dao.TransactionDao;
+import api.dao.TransactionType;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.generators.RandomData;
-import io.restassured.specification.RequestSpecification;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
 import api.models.DepositRequest;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.ValidatedRequests;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.AdminSteps;
+import api.requests.steps.DataBaseSteps;
+import api.requests.steps.UserSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
+import common.AccountLimits;
+import common.BaseTest;
+import common.annotations.Bug;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import api.requests.skelethon.Endpoint;
-import api.requests.skelethon.ValidatedRequests;
-import api.requests.skelethon.requesters.CrudRequester;
-import api.requests.steps.AdminSteps;
-import api.requests.steps.UserSteps;
-import api.specs.RequestSpecs;
-import api.specs.ResponseSpecs;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class DepositTest extends BaseTest {
     private static final int NONEXISTENT_ACCOUNT_ID_MIN = 1_000_000;
@@ -59,8 +66,18 @@ public class DepositTest extends BaseTest {
 
         softly.assertThat(accounts.get(0).getBalance())
                 .isEqualByComparingTo(depositRequest.getBalance());
-    }
 
+        AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
+        softly.assertThat(accountDao.getBalance())
+                .isEqualByComparingTo(depositRequest.getBalance());
+        DaoAndModelAssertions.assertThat(depositResponse, accountDao).match();
+
+        List<TransactionDao> transactions = DataBaseSteps.getTransactionsByAccountId(accountId);
+        assertThat(transactions).hasSize(1);
+        TransactionDao deposit = transactions.getFirst();
+        softly.assertThat(deposit.getType()).isEqualTo(TransactionType.DEPOSIT.name());
+        softly.assertThat(deposit.getAmount()).isEqualByComparingTo(depositRequest.getBalance());
+    }
 
     @ParameterizedTest
     @ValueSource(doubles = {0, -0.01})
@@ -88,6 +105,8 @@ public class DepositTest extends BaseTest {
 
         softly.assertThat(accounts.get(0).getBalance())
                 .isEqualByComparingTo(BigDecimal.ZERO);
+
+        assertAccountUnchanged(accountId);
     }
 
     @Test
@@ -109,6 +128,8 @@ public class DepositTest extends BaseTest {
 
         softly.assertThat(accounts.get(0).getBalance())
                 .isEqualByComparingTo(BigDecimal.ZERO);
+
+        assertAccountUnchanged(anotherAccountId);
     }
 
     @Test
@@ -127,5 +148,14 @@ public class DepositTest extends BaseTest {
 
         softly.assertThat(accounts.get(0).getBalance())
                 .isEqualByComparingTo(BigDecimal.ZERO);
+
+        assertAccountUnchanged(accountId);
+        softly.assertThat(DataBaseSteps.getAccountById(nonexistentAccountId)).isNull();
+    }
+
+    private void assertAccountUnchanged(int accountId) {
+        AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
+        softly.assertThat(accountDao.getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
+        softly.assertThat(DataBaseSteps.getTransactionsByAccountId(accountId)).isEmpty();
     }
 }

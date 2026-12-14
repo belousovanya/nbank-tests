@@ -19,8 +19,6 @@ public class DataBaseSteps {
     private DataBaseSteps() {
     }
 
-    // ---------- customers ----------
-
     public static UserDao getUserByUsername(String username) {
         return DBRequest.builder()
                 .requestType(DBRequest.RequestType.SELECT)
@@ -36,8 +34,6 @@ public class DataBaseSteps {
                 .where(Condition.equalTo(Columns.ID, id))
                 .extractAs(UserDao.class);
     }
-
-    // ---------- accounts ----------
 
     public static AccountDao getAccountByAccountNumber(String accountNumber) {
         return DBRequest.builder()
@@ -64,11 +60,6 @@ public class DataBaseSteps {
                 .extractAllAs(AccountDao.class);
     }
 
-    // ---------- transactions ----------
-
-    /**
-     * Все транзакции счёта в порядке создания (по id).
-     */
     public static List<TransactionDao> getTransactionsByAccountId(long accountId) {
         return DBRequest.builder()
                 .requestType(DBRequest.RequestType.SELECT)
