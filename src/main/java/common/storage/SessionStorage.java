@@ -18,16 +18,26 @@ public class SessionStorage {
         for (CreateUserRequest user : users) {
             INSTANCE.userStepsMap.put(user, new UserSteps(user.getUsername(), user.getPassword()));
         }
+    }
 
+    private static void checkNumber(int number) {
+        int size = INSTANCE.userStepsMap.size();
+        if (number < 1 || number > size) {
+            throw new IllegalStateException("В SessionStorage пользователей: " + size
+                    + ", а запрошен №" + number
+                    + ". Проверь, что у теста или класса стоит @UserSession с нужным количеством.");
+        }
     }
 
     /**
      * Возвращаем объект CreateUserRequest по его порядковому номеру в списке созданных пользователей.
+     *
      * @param number Порядковый номер, начиная с 1 (а не с 0).
      * @return Объект CreateUserRequest, соответствующий указанному порядковому номеру.
      */
     public static CreateUserRequest getUser(int number) {
-        return new ArrayList<>(INSTANCE.userStepsMap.keySet()).get(number-1);
+        checkNumber(number);
+        return new ArrayList<>(INSTANCE.userStepsMap.keySet()).get(number - 1);
     }
 
     public static CreateUserRequest getUser() {
@@ -35,7 +45,8 @@ public class SessionStorage {
     }
 
     public static UserSteps getSteps(int number) {
-        return new ArrayList<>(INSTANCE.userStepsMap.values()).get(number-1);
+        checkNumber(number);
+        return new ArrayList<>(INSTANCE.userStepsMap.values()).get(number - 1);
     }
 
     public static UserSteps getSteps() {

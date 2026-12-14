@@ -32,10 +32,10 @@ public class EditProfilePage extends BasePage<EditProfilePage> {
     }
 
     public EditProfilePage clearName() {
-        nameInput.sendKeys(
-                Keys.chord(Keys.CONTROL, "a"),
-                Keys.BACK_SPACE
-        );
+        String currentValue = nameInput.getValue();
+
+        nameInput.sendKeys(Keys.END);
+        nameInput.sendKeys(Keys.BACK_SPACE.toString().repeat(currentValue.length()));
 
         nameInput.shouldHave(Condition.exactValue(""));
         return this;

@@ -2,12 +2,11 @@ package iteration2.ui;
 
 import api.generators.RandomData;
 import api.models.AccountResponse;
-import api.models.CreateUserRequest;
-import api.requests.steps.AdminSteps;
 import api.requests.steps.UserSteps;
-import api.specs.RequestSpecs;
 import common.AccountLimits;
 import common.BaseUiTest;
+import common.annotations.UserSession;
+import common.storage.SessionStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
@@ -18,42 +17,30 @@ import java.math.RoundingMode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@UserSession(2)
 public class TransferMoneyTest extends BaseUiTest {
-    private CreateUserRequest senderUser;
-    private UserSteps senderSteps;
     private AccountResponse senderAccount;
     private BigDecimal senderInitialBalance;
 
-    private UserSteps receiverSteps;
     private AccountResponse receiverAccount;
     private String receiverName;
 
+    // выполняется ПОСЛЕ UserSessionExtension: оба пользователя уже созданы, отправитель залогинен
     @BeforeEach
-    public void prepareUserAndAccount() {
-        senderUser = AdminSteps.createUser();
-        senderSteps = new UserSteps(RequestSpecs.authAsUser(senderUser.getUsername(), senderUser.getPassword()));
-        senderAccount = senderSteps.createAccount();
-
+    public void prepareAccounts() {
+        senderAccount = sender().createAccount();
         senderInitialBalance = RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT);
-        senderSteps.deposit(senderAccount.getId(), senderInitialBalance);
+        sender().deposit(senderAccount.getId(), senderInitialBalance);
 
-        CreateUserRequest receiverUser = AdminSteps.createUser();
-        receiverSteps = new UserSteps(RequestSpecs.authAsUser(receiverUser.getUsername(), receiverUser.getPassword()));
-        receiverAccount = receiverSteps.createAccount();
-
+        receiverAccount = receiver().createAccount();
         receiverName = RandomData.getName();
-        receiverSteps.changeName(receiverName);
+        receiver().changeName(receiverName);
     }
 
     @Test
     public void userCanTransferValidAmountToAnotherUsersAccount() {
-        // ШАГ 1: логинимся под отправителем и открываем /transfer
-        authAsUser(senderUser);
-
-        // ШАГ 2: заполняем форму и отправляем перевод
         BigDecimal amount = RandomData.getAmount(AccountLimits.MIN_AMOUNT, senderInitialBalance);
 
-        // ШАГ 3: проверка алерта
         new TransferPage().open()
                 .selectSenderAccount(senderAccount.getId())
                 .enterRecipientName(receiverName)
@@ -62,26 +49,16 @@ public class TransferMoneyTest extends BaseUiTest {
                 .confirmTransfer()
                 .sendTransfer()
                 .checkAlertMessageAndAccept(
-                        BankAlert.TRANSFER_SUCCESSFULLY.format(
-                                amount.toPlainString(),
-                                receiverAccount.getAccountNumber()
-                        )
-                );
+                        BankAlert.TRANSFER_SUCCESSFULLY.format(amount.toPlainString(), receiverAccount.getAccountNumber()));
 
-        // ШАГ 4: проверка через API: у отправителя списалось, получателю пришло
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(senderInitialBalance.subtract(amount));
-        assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(amount);
+        assertThat(balanceOf(sender())).isEqualByComparingTo(senderInitialBalance.subtract(amount));
+        assertThat(balanceOf(receiver())).isEqualByComparingTo(amount);
     }
 
     @Test
     public void userCannotTransferMoreThanBalance() {
-        // ШАГ 1: логинимся под отправителем и открываем /transfer
-        authAsUser(senderUser);
-
-        // ШАГ 2: пытаемся перевести на копейку больше, чем лежит на счёте (проверку делает бэкенд)
         BigDecimal amount = senderInitialBalance.add(AccountLimits.MIN_AMOUNT);
 
-        // ШАГ 3: проверка алерта: фронт показал ошибку, которую вернул бэкенд
         new TransferPage().open()
                 .selectSenderAccount(senderAccount.getId())
                 .enterRecipientName(receiverName)
@@ -89,51 +66,31 @@ public class TransferMoneyTest extends BaseUiTest {
                 .enterAmount(amount.toPlainString())
                 .confirmTransfer()
                 .sendTransfer()
-                .checkAlertMessageAndAccept(
-                        BankAlert.TRANSFER_INSUFFICIENT_FUNDS
-                                .getMessage()
-                );
+                .checkAlertMessageAndAccept(BankAlert.TRANSFER_INSUFFICIENT_FUNDS.getMessage());
 
-        // ШАГ 4: проверка через API, что балансы не изменились
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(senderInitialBalance);
-        assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertBalancesNotChanged();
     }
 
     @Test
     public void userCannotTransferWithoutConfirmation() {
-        // ШАГ 1: логинимся под отправителем и открываем /transfer
-        authAsUser(senderUser);
-
-        // ШАГ 2: заполняем все поля, но НЕ ставим галочку подтверждения
         BigDecimal amount = RandomData.getAmount(AccountLimits.MIN_AMOUNT, senderInitialBalance);
 
-        // ШАГ 3: проверка алерта
         new TransferPage().open()
                 .selectSenderAccount(senderAccount.getId())
                 .enterRecipientName(receiverName)
                 .enterRecipientAccountNumber(receiverAccount.getAccountNumber())
                 .enterAmount(amount.toPlainString())
                 .sendTransfer()
-                .checkAlertMessageAndAccept(
-                        BankAlert.PLEASE_FILL_ALL_FIELDS_AND_CONFIRM
-                                .getMessage()
-                );
+                .checkAlertMessageAndAccept(BankAlert.PLEASE_FILL_ALL_FIELDS_AND_CONFIRM.getMessage());
 
-        // ШАГ 4: проверка через API, что балансы не изменились
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(senderInitialBalance);
-        assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertBalancesNotChanged();
     }
 
     @Test
     public void userCannotTransferToNonexistentAccount() {
-        // ШАГ 1: логинимся под отправителем и открываем /transfer
-        authAsUser(senderUser);
-
-        // ШАГ 2: вводим номер счёта, которого нет в банке
         BigDecimal amount = RandomData.getAmount(AccountLimits.MIN_AMOUNT, senderInitialBalance);
         String nonexistentAccountNumber = "ACC999999999";
 
-        // ШАГ 3: проверка алерта
         new TransferPage().open()
                 .selectSenderAccount(senderAccount.getId())
                 .enterRecipientName(receiverName)
@@ -141,26 +98,16 @@ public class TransferMoneyTest extends BaseUiTest {
                 .enterAmount(amount.toPlainString())
                 .confirmTransfer()
                 .sendTransfer()
-                .checkAlertMessageAndAccept(
-                        BankAlert.USER_NOT_FOUND_BY_ACCOUNT
-                                .getMessage()
-                );
+                .checkAlertMessageAndAccept(BankAlert.USER_NOT_FOUND_BY_ACCOUNT.getMessage());
 
-        // ШАГ 4: проверка через API, что балансы не изменились
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(senderInitialBalance);
-        assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertBalancesNotChanged();
     }
 
     @Test
     public void userCannotTransferWhenRecipientNameDoesNotMatch() {
-        // ШАГ 1: логинимся под отправителем и открываем /transfer
-        authAsUser(senderUser);
-
-        // ШАГ 2: вводим чужое имя получателя
         BigDecimal amount = RandomData.getAmount(AccountLimits.MIN_AMOUNT, senderInitialBalance);
         String wrongRecipientName = RandomData.getName();
 
-        // ШАГ 3: проверка алерта
         new TransferPage().open()
                 .selectSenderAccount(senderAccount.getId())
                 .enterRecipientName(wrongRecipientName)
@@ -168,90 +115,68 @@ public class TransferMoneyTest extends BaseUiTest {
                 .enterAmount(amount.toPlainString())
                 .confirmTransfer()
                 .sendTransfer()
-                .checkAlertMessageAndAccept(
-                        BankAlert.RECIPIENT_NAME_DOES_NOT_MATCH
-                                .getMessage()
-                );
+                .checkAlertMessageAndAccept(BankAlert.RECIPIENT_NAME_DOES_NOT_MATCH.getMessage());
 
-        // ШАГ 4: проверка через API, что балансы не изменились
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(senderInitialBalance);
-        assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertBalancesNotChanged();
     }
 
     @Test
     public void userCannotTransferWithoutSelectedAccount() {
-        // ШАГ 1: логинимся под отправителем и открываем /transfer
-        authAsUser(senderUser);
-
-        // ШАГ 2: заполняем всё, кроме счёта отправителя (в списке остаётся -- Choose an account --)
         BigDecimal amount = RandomData.getAmount(AccountLimits.MIN_AMOUNT, senderInitialBalance);
 
-        // ШАГ 3: проверка алерта
         new TransferPage().open()
                 .enterRecipientName(receiverName)
                 .enterRecipientAccountNumber(receiverAccount.getAccountNumber())
                 .enterAmount(amount.toPlainString())
                 .confirmTransfer()
                 .sendTransfer()
-                .checkAlertMessageAndAccept(
-                        BankAlert.PLEASE_FILL_ALL_FIELDS_AND_CONFIRM
-                                .getMessage()
-                );
+                .checkAlertMessageAndAccept(BankAlert.PLEASE_FILL_ALL_FIELDS_AND_CONFIRM.getMessage());
 
-        // ШАГ 4: проверка через API, что балансы не изменились
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(senderInitialBalance);
-        assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertBalancesNotChanged();
     }
 
     @Test
     public void userCannotTransferWithEmptyRecipientAccount() {
-        // ШАГ 1: логинимся под отправителем и открываем /transfer
-        authAsUser(senderUser);
-
-        // ШАГ 2: заполняем всё, кроме номера счёта получателя
         BigDecimal amount = RandomData.getAmount(AccountLimits.MIN_AMOUNT, senderInitialBalance);
 
-        // ШАГ 3: проверка алерта
         new TransferPage().open()
                 .selectSenderAccount(senderAccount.getId())
                 .enterRecipientName(receiverName)
                 .enterAmount(amount.toPlainString())
                 .confirmTransfer()
                 .sendTransfer()
-                .checkAlertMessageAndAccept(
-                        BankAlert.PLEASE_FILL_ALL_FIELDS_AND_CONFIRM
-                                .getMessage()
-                );
+                .checkAlertMessageAndAccept(BankAlert.PLEASE_FILL_ALL_FIELDS_AND_CONFIRM.getMessage());
 
-        // ШАГ 4: проверка через API, что балансы не изменились
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(senderInitialBalance);
-        assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertBalancesNotChanged();
     }
 
     @Test
     public void userCannotTransferWithEmptyAmount() {
-        // ШАГ 1: логинимся под отправителем и открываем /transfer
-        authAsUser(senderUser);
-
-        // ШАГ 2: заполняем всё, кроме суммы
-        // ШАГ 3: проверка алерта
         new TransferPage().open()
                 .selectSenderAccount(senderAccount.getId())
                 .enterRecipientName(receiverName)
                 .enterRecipientAccountNumber(receiverAccount.getAccountNumber())
                 .confirmTransfer()
                 .sendTransfer()
-                .checkAlertMessageAndAccept(
-                        BankAlert.PLEASE_FILL_ALL_FIELDS_AND_CONFIRM
-                                .getMessage()
-                );
+                .checkAlertMessageAndAccept(BankAlert.PLEASE_FILL_ALL_FIELDS_AND_CONFIRM.getMessage());
 
-        // ШАГ 4: проверка через API, что балансы не изменились
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(senderInitialBalance);
-        assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertBalancesNotChanged();
+    }
+
+    private UserSteps sender() {
+        return SessionStorage.getSteps(1);
+    }
+
+    private UserSteps receiver() {
+        return SessionStorage.getSteps(2);
     }
 
     private BigDecimal balanceOf(UserSteps steps) {
-        return steps.getAccounts().get(0).getBalance().setScale(AccountLimits.MONEY_SCALE, RoundingMode.HALF_UP);
+        return steps.getAccounts().getFirst().getBalance().setScale(AccountLimits.MONEY_SCALE, RoundingMode.HALF_UP);
+    }
+
+    private void assertBalancesNotChanged() {
+        assertThat(balanceOf(sender())).isEqualByComparingTo(senderInitialBalance);
+        assertThat(balanceOf(receiver())).isEqualByComparingTo(BigDecimal.ZERO);
     }
 }
