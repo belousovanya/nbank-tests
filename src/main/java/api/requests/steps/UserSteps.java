@@ -3,6 +3,7 @@ package api.requests.steps;
 import api.models.*;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.ValidatedRequests;
+import api.specs.RequestSpecs;
 import io.restassured.specification.RequestSpecification;
 
 import java.math.BigDecimal;
@@ -15,6 +16,10 @@ public class UserSteps {
 
     public UserSteps(RequestSpecification userSpec) {
         this.requests = new ValidatedRequests(userSpec);
+    }
+
+    public UserSteps(String username, String password) {
+        this(RequestSpecs.authAsUser(username, password));
     }
 
     public AccountResponse createAccount() {

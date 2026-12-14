@@ -1,9 +1,13 @@
 package ui.pages;
 
+import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
+import ui.elements.UserBage;
+
+import java.util.List;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -24,7 +28,16 @@ public class AdminPanel extends BasePage<AdminPanel> {
         return this;
     }
 
-    public ElementsCollection getAllUsers() {
+    public AdminPanel waitForUserInList(String username) {
+        usersList().findBy(Condition.text(username)).shouldBe(Condition.visible);
+        return this;
+    }
+
+    public List<UserBage> getAllUsers() {
+        return generatePageElements(usersList(), UserBage::new);
+    }
+
+    private ElementsCollection usersList() {
         return $(Selectors.byText("All Users")).parent().findAll("li");
     }
 }
