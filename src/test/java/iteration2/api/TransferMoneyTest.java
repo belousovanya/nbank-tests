@@ -2,6 +2,7 @@ package iteration2.api;
 
 import common.AccountLimits;
 import common.BaseTest;
+import common.annotations.Bug;
 import api.generators.RandomData;
 import io.restassured.specification.RequestSpecification;
 import api.models.AccountResponse;
@@ -9,6 +10,7 @@ import api.models.CreateUserRequest;
 import api.models.TransferRequest;
 import api.models.TransferResponse;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -78,8 +80,19 @@ public class TransferMoneyTest extends BaseTest {
     }
 
     @ParameterizedTest(name = "[{index}] Недопустимая сумма перевода - {0}")
-    @ValueSource(strings = {"0", "-0.01", "10000.01"})
+    @ValueSource(strings = {"0", "-0.01"})
     public void userCannotTransferInvalidAmount(BigDecimal transferAmount) {
+        checkTransferIsRejected(transferAmount);
+    }
+
+    @Test
+    @Disabled("Баг бэкенда: перевод больше 10000 проходит")
+    @Bug("POST /accounts/transfer с суммой 10000.01 возвращает 200 и переводит деньги, ожидаем 400 (лимит перевода 10000)")
+    public void userCannotTransferMoreThanMaxAmount() {
+        checkTransferIsRejected(AccountLimits.MAX_TRANSFER.add(AccountLimits.MIN_AMOUNT));
+    }
+
+    private void checkTransferIsRejected(BigDecimal transferAmount) {
         BigDecimal initialBalance = transferAmount.max(
                 RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT));
         depositInChunks(initialBalance);

@@ -51,46 +51,51 @@ public class CreateUserTest extends BaseTest {
     public static Stream<Arguments> userInvalidData() {
         return Stream.of(
                 // username
-                Arguments.of("   ", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_BLANK),
-                Arguments.of("ab", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_LENGTH),
-                Arguments.of("abcdefghijklmnop", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_LENGTH),
-                Arguments.of("abc$", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
-                Arguments.of("abc%", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
-                Arguments.of("abc^", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
-                Arguments.of("abc&", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
-                Arguments.of("abc*", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
-                Arguments.of("abc(", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
-                Arguments.of("abc)", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
-                Arguments.of("abc@", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
-                Arguments.of("abc#", VALID_PASSWORD, VALID_ROLE, UserError.USERNAME_INVALID_CHARS),
+                Arguments.of("   ", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_BLANK, UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("ab", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_LENGTH)),
+                Arguments.of("abcdefghijklmnop", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_LENGTH)),
+                Arguments.of("abc$", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("abc%", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("abc^", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("abc&", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("abc*", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("abc(", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("abc)", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("abc@", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
+                Arguments.of("abc#", VALID_PASSWORD, VALID_ROLE, List.of(UserError.USERNAME_INVALID_CHARS)),
 
                 // password
-                Arguments.of(VALID_USERNAME, "", VALID_ROLE, UserError.PASSWORD_BLANK),
-                Arguments.of(VALID_USERNAME, "Aa1!abc", VALID_ROLE, UserError.PASSWORD_INVALID),      // 7 символов
-                Arguments.of(VALID_USERNAME, "Password!", VALID_ROLE, UserError.PASSWORD_INVALID),    // без цифр
-                Arguments.of(VALID_USERNAME, "PASSWORD33!", VALID_ROLE, UserError.PASSWORD_INVALID),  // без строчных букв
-                Arguments.of(VALID_USERNAME, "password33!", VALID_ROLE, UserError.PASSWORD_INVALID),  // без заглавных букв
-                Arguments.of(VALID_USERNAME, "Password33", VALID_ROLE, UserError.PASSWORD_INVALID),   // без спецсимвола
-                Arguments.of(VALID_USERNAME, "Password 33!", VALID_ROLE, UserError.PASSWORD_INVALID), // с пробелом
+                Arguments.of(VALID_USERNAME, "", VALID_ROLE, List.of(UserError.PASSWORD_BLANK, UserError.PASSWORD_INVALID)),
+                Arguments.of(VALID_USERNAME, "Aa1!abc", VALID_ROLE, List.of(UserError.PASSWORD_INVALID)),      // 7 символов
+                Arguments.of(VALID_USERNAME, "Password!", VALID_ROLE, List.of(UserError.PASSWORD_INVALID)),    // без цифр
+                Arguments.of(VALID_USERNAME, "PASSWORD33!", VALID_ROLE, List.of(UserError.PASSWORD_INVALID)),  // без строчных букв
+                Arguments.of(VALID_USERNAME, "password33!", VALID_ROLE, List.of(UserError.PASSWORD_INVALID)),  // без заглавных букв
+                Arguments.of(VALID_USERNAME, "Password33", VALID_ROLE, List.of(UserError.PASSWORD_INVALID)),   // без спецсимвола
+                Arguments.of(VALID_USERNAME, "Password 33!", VALID_ROLE, List.of(UserError.PASSWORD_INVALID)), // с пробелом
 
                 // role
-                Arguments.of(VALID_USERNAME, VALID_PASSWORD, INVALID_ROLE, UserError.ROLE_INVALID)
+                Arguments.of(VALID_USERNAME, VALID_PASSWORD, INVALID_ROLE, List.of(UserError.ROLE_INVALID))
         );
     }
 
     @MethodSource("userInvalidData")
     @ParameterizedTest
-    public void adminCanNotCreateUserWithInvalidData(String username, String password, String role, UserError error) {
+    public void adminCanNotCreateUserWithInvalidData(String username, String password, String role, List<UserError> expectedErrors) {
         CreateUserRequest createUserRequest = CreateUserRequest.builder()
                 .username(username)
                 .password(password)
                 .role(role)
                 .build();
 
+        String errorField = expectedErrors.getFirst().getField();
+        List<String> errorMessages = expectedErrors.stream()
+                .map(UserError::getMessage)
+                .toList();
+
         new CrudRequester(
                 RequestSpecs.adminSpec(),
                 Endpoint.ADMIN_USER,
-                ResponseSpecs.requestReturnsBadRequest(error.getField(), error.getMessage()))
+                ResponseSpecs.requestReturnsBadRequest(errorField, errorMessages))
                 .post(createUserRequest);
 
         List<CustomerResponse> users = new ValidatedRequests(RequestSpecs.adminSpec())

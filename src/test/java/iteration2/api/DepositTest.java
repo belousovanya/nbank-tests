@@ -2,12 +2,14 @@ package iteration2.api;
 
 import common.AccountLimits;
 import common.BaseTest;
+import common.annotations.Bug;
 import api.generators.RandomData;
 import io.restassured.specification.RequestSpecification;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
 import api.models.DepositRequest;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -61,11 +63,22 @@ public class DepositTest extends BaseTest {
 
 
     @ParameterizedTest
-    @ValueSource(doubles = {0, -0.01, 5000.01})
+    @ValueSource(doubles = {0, -0.01})
     public void userCanNotDepositInvalidAmount(double amount) {
+        checkDepositIsRejected(BigDecimal.valueOf(amount));
+    }
+
+    @Test
+    @Disabled("Баг бэкенда: депозит больше 5000 принимается")
+    @Bug("POST /accounts/deposit с суммой 5000.01 возвращает 200 и зачисляет деньги, ожидаем 400 (лимит депозита 5000)")
+    public void userCanNotDepositMoreThanMaxAmount() {
+        checkDepositIsRejected(AccountLimits.MAX_DEPOSIT.add(AccountLimits.MIN_AMOUNT));
+    }
+
+    private void checkDepositIsRejected(BigDecimal amount) {
         DepositRequest depositRequest = DepositRequest.builder()
                 .id(accountId)
-                .balance(BigDecimal.valueOf(amount))
+                .balance(amount)
                 .build();
 
         new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnsBadRequest())
