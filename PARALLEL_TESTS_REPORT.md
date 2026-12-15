@@ -3,7 +3,7 @@
 ## Какие изменения внесены
 
 - `junit-platform.properties`: параллельный запуск (`concurrent`, `fixed`, 5 потоков) и `fixed.max-pool-size=5`, иначе JUnit создавал до 24 потоков
-- `SessionStorage`: обёрнут в `ThreadLocal`, у каждого потока свои пользователи
+- `SessionStorage`: раньше был одним объектом на все тесты, и в параллели тесты перезаписывали бы пользователей друг друга. Теперь он хранится в `ThreadLocal`: у каждого потока своя копия `SessionStorage` со своими пользователями, поэтому тесты не мешают друг другу
 - `RequestSpecs`: общий кэш токенов `HashMap` -> `ConcurrentHashMap`
 - `BaseUiTest`: браузер закрывается после каждого теста (раньше браузеры потоков висели до конца прогона, занимали все слоты Selenoid, и UI-тесты падали с `SessionNotCreated`); настройки Selenide задаются один раз в статическом блоке; headless
 - `TimingExtension`: время каждого теста в консоль и в `target/test-timings.csv`
