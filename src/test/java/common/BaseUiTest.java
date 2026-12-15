@@ -7,8 +7,7 @@ import common.extensions.AdminSessionExtension;
 import common.extensions.BrowserMatchExtension;
 import common.extensions.EnvironmentMatchExtension;
 import common.extensions.UserSessionExtension;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Map;
@@ -18,21 +17,21 @@ import java.util.Map;
 @ExtendWith(BrowserMatchExtension.class)
 @ExtendWith(EnvironmentMatchExtension.class)
 public class BaseUiTest extends BaseTest {
-    @BeforeAll
-    public static void setupSelenoid() {
+    static {
         Configuration.remote = Config.getProperty("uiRemote");
         Configuration.baseUrl = Config.getProperty("uiBaseUrl");
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = browserSizeFor(Config.getProperty("environment"));
         Configuration.timeout = Long.parseLong(Config.getProperty("uiTimeout"));
+        Configuration.headless = true;
 
         Configuration.browserCapabilities.setCapability("selenoid:options",
                 Map.of("enableVNC", true, "enableLog", true)
         );
     }
 
-    @AfterAll
-    public static void closeBrowser() {
+    @AfterEach
+    public void closeBrowser() {
         Selenide.closeWebDriver();
     }
 
