@@ -66,13 +66,13 @@ public class UserSteps {
         return depositResponse;
     }
 
-    public TransferResponse transferWithFraudCheck(int senderAccountId, int receiverAccountId, BigDecimal amount) {
+    public TransferWithFraudCheckResponse transferWithFraudCheck(int senderAccountId, int receiverAccountId, BigDecimal amount) {
         TransferRequest request = TransferRequest.builder()
                 .senderAccountId(senderAccountId)
                 .receiverAccountId(receiverAccountId)
                 .amount(amount)
                 .build();
 
-        return requests.<TransferResponse>request(Endpoint.TRANSFER_WITH_FRAUD_CHECK).post(request);
+        return requests.<TransferWithFraudCheckResponse>request(Endpoint.TRANSFER_WITH_FRAUD_CHECK).post(request);
     }
 }

@@ -1,78 +1,66 @@
 package common.extensions;
 
-import com.github.tomakehurst.wiremock.WireMockServer;
-import com.github.tomakehurst.wiremock.client.WireMock;
-import com.github.tomakehurst.wiremock.common.ConsoleNotifier;
-import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import api.configs.Config;
+import api.models.FraudCheckResponse;
 import common.annotations.FraudCheckMock;
+import common.mocks.FraudServiceMock;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.ParameterContext;
+import org.junit.jupiter.api.extension.ParameterResolver;
+import org.junit.platform.commons.support.AnnotationSupport;
 
-import java.util.Locale;
-
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
-
-public class FraudCheckWireMockExtension implements BeforeEachCallback, AfterEachCallback {
-    private WireMockServer wireMockServer;
+public class FraudCheckWireMockExtension implements BeforeEachCallback, AfterEachCallback, ParameterResolver {
+    private static final ExtensionContext.Namespace NAMESPACE =
+            ExtensionContext.Namespace.create(FraudCheckWireMockExtension.class);
+    private static final String MOCK = "fraudServiceMock";
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        // Шаг 1: ищем @FraudCheckMock на методе, а если там нет — на классе
-        FraudCheckMock mockConfig = context.getTestMethod()
-                .map(method -> method.getAnnotation(FraudCheckMock.class))
-                .orElseGet(() -> context.getTestClass()
-                        .map(clazz -> clazz.getAnnotation(FraudCheckMock.class))
-                        .orElse(null));
+        FraudCheckMock config = findAnnotation(context);
 
-        // Шаг 2: аннотация есть — поднимаем мок, нет — банк пойдёт в настоящий сервис
-        if (mockConfig != null) {
-            setupWireMock(mockConfig);
-        }
-    }
+        FraudServiceMock mock = new FraudServiceMock(
+                Integer.parseInt(Config.getProperty("fraudService.mock.port")),
+                Config.getProperty("fraudService.mock.endpoint"),
+                toResponse(config));
+        mock.start(config.behavior());
 
-    private void setupWireMock(FraudCheckMock config) {
-        // Шаг 3: запускаем HTTP-сервер на машине, где идут тесты
-        // ConsoleNotifier(true) печатает в лог запросы, которые банк присылает в мок
-        wireMockServer = new WireMockServer(WireMockConfiguration.wireMockConfig()
-                .port(config.port())
-                .notifier(new ConsoleNotifier(true)));
-        wireMockServer.start();
-        WireMock.configureFor("0.0.0.0", config.port());
-
-        // Шаг 4: собираем тело ответа в том же формате, что у настоящего Fraud Service.
-        // Locale.US нужен, чтобы %.1f дал 0.2, а не 0,2 (с запятой JSON невалидный)
-        String responseBody = String.format(Locale.US, "{\n" +
-                        "  \"status\": \"%s\",\n" +
-                        "  \"decision\": \"%s\",\n" +
-                        "  \"riskScore\": %.1f,\n" +
-                        "  \"reason\": \"%s\",\n" +
-                        "  \"requiresManualReview\": %s,\n" +
-                        "  \"additionalVerificationRequired\": %s\n" +
-                        "}",
-                config.status(),
-                config.decision(),
-                config.riskScore(),
-                config.reason(),
-                config.requiresManualReview(),
-                config.additionalVerificationRequired());
-
-        // Шаг 5: заглушка — на POST по этому пути вернуть 200 и наш JSON
-        stubFor(post(urlPathMatching(config.endpoint()))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(responseBody)));
+        context.getStore(NAMESPACE).put(MOCK, mock);
     }
 
     @Override
     public void afterEach(ExtensionContext context) {
-        // Шаг 6: гасим сервер, чтобы освободить порт для следующего теста
-        if (wireMockServer != null) {
-            wireMockServer.stop();
+        FraudServiceMock mock = context.getStore(NAMESPACE).remove(MOCK, FraudServiceMock.class);
+        if (mock != null) {
+            mock.stop();
         }
+    }
+
+    @Override
+    public boolean supportsParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
+        return parameterContext.getParameter().getType() == FraudServiceMock.class;
+    }
+
+    @Override
+    public Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
+        return extensionContext.getStore(NAMESPACE).get(MOCK, FraudServiceMock.class);
+    }
+
+    private static FraudCheckMock findAnnotation(ExtensionContext context) {
+        return AnnotationSupport.findAnnotation(context.getRequiredTestMethod(), FraudCheckMock.class)
+                .or(() -> AnnotationSupport.findAnnotation(context.getRequiredTestClass(), FraudCheckMock.class))
+                .orElseThrow(() -> new IllegalStateException("У теста нет аннотации @FraudCheckMock"));
+    }
+
+    private static FraudCheckResponse toResponse(FraudCheckMock config) {
+        return FraudCheckResponse.builder()
+                .status(config.status())
+                .decision(config.decision())
+                .riskScore(config.riskScore())
+                .reason(config.reason())
+                .requiresManualReview(config.requiresManualReview())
+                .additionalVerificationRequired(config.additionalVerificationRequired())
+                .build();
     }
 }

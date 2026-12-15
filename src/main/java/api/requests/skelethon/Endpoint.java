@@ -60,7 +60,7 @@ public enum Endpoint {
     TRANSFER_WITH_FRAUD_CHECK(
             "/accounts/transfer-with-fraud-check",
             TransferRequest.class,
-            TransferResponse.class,
+            TransferWithFraudCheckResponse.class,
             HttpStatus.SC_OK
     ),
 

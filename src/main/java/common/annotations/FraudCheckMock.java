@@ -1,5 +1,11 @@
 package common.annotations;
 
+import api.constants.FraudDecision;
+import common.extensions.FraudCheckWireMockExtension;
+import common.mocks.FraudServiceBehavior;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceLock;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -11,10 +17,12 @@ import java.lang.annotation.Target;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD, ElementType.TYPE})
+@ExtendWith(FraudCheckWireMockExtension.class)
+@ResourceLock("fraud-service-mock")
 public @interface FraudCheckMock {
     String status() default "SUCCESS";
 
-    String decision() default "APPROVED";
+    FraudDecision decision() default FraudDecision.APPROVED;
 
     double riskScore() default 0.2;
 
@@ -24,8 +32,5 @@ public @interface FraudCheckMock {
 
     boolean additionalVerificationRequired() default false;
 
-    int port() default 8090;
-
-    // регулярка для пути, на который банк шлёт запрос; по умолчанию подходит любой путь
-    String endpoint() default "/.*";
+    FraudServiceBehavior behavior() default FraudServiceBehavior.RESPONDS;
 }

@@ -16,12 +16,4 @@ public class TransferResponse extends BaseModel {
     private long receiverAccountId;
     private BigDecimal amount;
     private String message;
-
-    // заполняются только в ответе на перевод с проверкой на фрод
-    private Long transactionId;
-    private String status;
-    private Double fraudRiskScore;
-    private String fraudReason;
-    private Boolean requiresManualReview;
-    private Boolean requiresVerification;
 }
