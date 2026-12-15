@@ -8,6 +8,7 @@ import api.generators.RandomData;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
 import api.models.DepositRequest;
+import api.models.DepositResponse;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.ValidatedRequests;
 import api.requests.skelethon.requesters.CrudRequester;
@@ -51,32 +52,32 @@ public class DepositTest extends BaseTest {
     @ValueSource(doubles = {0.01, 4999.99, 5000})
     public void userCanDepositValidAmount(double amount) {
         DepositRequest depositRequest = DepositRequest.builder()
-                .id(accountId)
-                .balance(BigDecimal.valueOf(amount))
+                .accountId(accountId)
+                .amount(BigDecimal.valueOf(amount))
                 .build();
 
-        AccountResponse depositResponse = new ValidatedRequests(userSpec)
-                .<AccountResponse>request(Endpoint.DEPOSIT)
+        DepositResponse depositResponse = new ValidatedRequests(userSpec)
+                .<DepositResponse>request(Endpoint.DEPOSIT)
                 .post(depositRequest);
 
         softly.assertThat(depositResponse.getBalance())
-                .isEqualByComparingTo(depositRequest.getBalance());
+                .isEqualByComparingTo(depositRequest.getAmount());
 
         List<AccountResponse> accounts = userSteps.getAccounts();
 
         softly.assertThat(accounts.get(0).getBalance())
-                .isEqualByComparingTo(depositRequest.getBalance());
+                .isEqualByComparingTo(depositRequest.getAmount());
 
         AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
         softly.assertThat(accountDao.getBalance())
-                .isEqualByComparingTo(depositRequest.getBalance());
+                .isEqualByComparingTo(depositRequest.getAmount());
         DaoAndModelAssertions.assertThat(depositResponse, accountDao).match();
 
         List<TransactionDao> transactions = DataBaseSteps.getTransactionsByAccountId(accountId);
         assertThat(transactions).hasSize(1);
         TransactionDao deposit = transactions.getFirst();
         softly.assertThat(deposit.getType()).isEqualTo(TransactionType.DEPOSIT.name());
-        softly.assertThat(deposit.getAmount()).isEqualByComparingTo(depositRequest.getBalance());
+        softly.assertThat(deposit.getAmount()).isEqualByComparingTo(depositRequest.getAmount());
     }
 
     @ParameterizedTest
@@ -94,8 +95,8 @@ public class DepositTest extends BaseTest {
 
     private void checkDepositIsRejected(BigDecimal amount) {
         DepositRequest depositRequest = DepositRequest.builder()
-                .id(accountId)
-                .balance(amount)
+                .accountId(accountId)
+                .amount(amount)
                 .build();
 
         new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnsBadRequest())
@@ -117,8 +118,8 @@ public class DepositTest extends BaseTest {
         int anotherAccountId = anotherUserSteps.createAccount().getId();
 
         DepositRequest depositRequest = DepositRequest.builder()
-                .id(anotherAccountId)
-                .balance(RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT))
+                .accountId(anotherAccountId)
+                .amount(RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT))
                 .build();
 
         new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnsForbidden())
@@ -137,8 +138,8 @@ public class DepositTest extends BaseTest {
         int nonexistentAccountId = ThreadLocalRandom.current().nextInt(NONEXISTENT_ACCOUNT_ID_MIN, Integer.MAX_VALUE);
 
         DepositRequest depositRequest = DepositRequest.builder()
-                .id(nonexistentAccountId)
-                .balance(RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT))
+                .accountId(nonexistentAccountId)
+                .amount(RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT))
                 .build();
 
         new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnsForbidden())

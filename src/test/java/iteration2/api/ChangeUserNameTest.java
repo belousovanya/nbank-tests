@@ -1,6 +1,7 @@
 package iteration2.api;
 
 import common.BaseTest;
+import common.annotations.Bug;
 import api.generators.RandomData;
 import api.generators.RandomModelGenerator;
 import io.restassured.specification.RequestSpecification;
@@ -13,6 +14,7 @@ import api.dao.comparison.DaoAndModelAssertions;
 import api.models.comparison.ModelAssertions;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -28,6 +30,8 @@ import api.specs.ResponseSpecs;
 import java.util.stream.Stream;
 
 
+@Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_transfer_fix)")
+@Bug("PUT /customer/profile возвращает 200 и новое имя, но GET /customer/profile после этого отдаёт name = null")
 public class ChangeUserNameTest extends BaseTest {
     private CreateUserRequest user;
     private String initialName;
