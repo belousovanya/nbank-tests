@@ -1,6 +1,7 @@
 package iteration1.ui;
 
 import api.dao.UserDao;
+import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.UserRole;
 import api.requests.steps.AdminSteps;
@@ -9,6 +10,7 @@ import com.codeborne.selenide.Condition;
 import common.BaseUiTest;
 import org.junit.jupiter.api.Test;
 import ui.pages.AdminPanel;
+import ui.pages.BankAlert;
 import ui.pages.LoginPage;
 import ui.pages.UserDashboard;
 
@@ -37,5 +39,15 @@ public class LoginUserTest extends BaseUiTest {
         UserDao userDao = DataBaseSteps.getUserByUsername(user.getUsername());
         assertThat(userDao.getRole()).isEqualTo(UserRole.USER.name());
         assertThat(userDao.getName()).isNull();
+    }
+
+    @Test
+    public void userCannotLoginWithWrongPasswordTest() {
+        CreateUserRequest user = AdminSteps.createUser();
+        String wrongPassword = RandomModelGenerator.generate(CreateUserRequest.class).getPassword();
+
+        new LoginPage().open().login(user.getUsername(), wrongPassword)
+                .checkAlertMessageAndAccept(BankAlert.INVALID_CREDENTIALS.getMessage())
+                .checkUserIsNotLoggedIn();
     }
 }
