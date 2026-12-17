@@ -46,7 +46,7 @@ public enum Endpoint {
     DEPOSIT(
             "/accounts/deposit",
             DepositRequest.class,
-            AccountResponse.class,
+            DepositResponse.class,
             HttpStatus.SC_OK
     ),
 
@@ -54,6 +54,13 @@ public enum Endpoint {
             "/accounts/transfer",
             TransferRequest.class,
             TransferResponse.class,
+            HttpStatus.SC_OK
+    ),
+
+    TRANSFER_WITH_FRAUD_CHECK(
+            "/accounts/transfer-with-fraud-check",
+            TransferRequest.class,
+            TransferWithFraudCheckResponse.class,
             HttpStatus.SC_OK
     ),
 
