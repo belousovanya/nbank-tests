@@ -12,6 +12,6 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 public class DepositRequest extends BaseModel {
-    private int id;
-    private BigDecimal balance;
+    private int accountId;
+    private BigDecimal amount;
 }
