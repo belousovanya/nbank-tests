@@ -2,6 +2,8 @@ package iteration1.api;
 
 import common.BaseTest;
 import api.constants.UserError;
+import api.dao.UserDao;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.CreateUserResponse;
@@ -15,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.ValidatedRequests;
 import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.DataBaseSteps;
 import api.requests.steps.UserSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
@@ -46,6 +49,10 @@ public class CreateUserTest extends BaseTest {
                 .getProfile();
 
         ModelAssertions.assertThatModels(createdUser, profile).match();
+
+        // проверка через БД: в таблице customers появилась строка с теми же данными
+        UserDao userDao = DataBaseSteps.getUserByUsername(createUserRequest.getUsername());
+        DaoAndModelAssertions.assertThat(createdUser, userDao).match();
     }
 
     public static Stream<Arguments> userInvalidData() {
@@ -104,5 +111,8 @@ public class CreateUserTest extends BaseTest {
         softly.assertThat(users)
                 .extracting(CustomerResponse::getUsername)
                 .doesNotContain(username);
+
+        // проверка через БД: пользователь не создался
+        softly.assertThat(DataBaseSteps.getUserByUsername(username)).isNull();
     }
 }
