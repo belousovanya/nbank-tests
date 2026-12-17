@@ -10,7 +10,8 @@ services:
       - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
       - FRAUD_DETECTION_SERVICE_URL=http://host.docker.internal:8090
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy # ждём, пока база начнёт принимать подключения
     networks:
       - nbank-network
 
@@ -32,6 +33,52 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  frontend:
+    image: nobugsme/nbank-ui:latest
+    expose: # не открываем порт наружу, а даём доступ контейнерам в сети
+      - "80"
+    depends_on:
+      - backend
+    networks:
+      - nbank-network
+
+  nginx:
+    image: nginx:latest
+    ports:
+      - "3000:80" # 3000, потому что этот порт указан в uiBaseUrl
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - nbank-network
+
+  selenoid:
+    image: aerokube/selenoid:latest
+    ports:
+      - "4444:4444"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/:/etc/selenoid/:ro
+    environment:
+      - DOCKER_API_VERSION=1.44 # без этого новый Docker не даёт Selenoid создавать браузеры
+    command: ["-container-network", "nbank-network"]
+    depends_on:
+      - frontend
+    networks:
+      - nbank-network
+
+  selenoid-ui:
+    image: aerokube/selenoid-ui:latest
+    ports:
+      - "6567:8080"
+    command: ["--selenoid-uri", "http://selenoid:4444"]
+    depends_on:
+      - selenoid
+    networks:
+      - nbank-network
 
 networks:
   nbank-network:
