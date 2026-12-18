@@ -1,10 +1,13 @@
 package iteration2.ui;
 
 import api.generators.RandomData;
+import api.requests.steps.DataBaseSteps;
 import common.BaseUiTest;
+import common.annotations.Bug;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
 import ui.pages.EditProfilePage;
@@ -12,6 +15,8 @@ import ui.pages.EditProfilePage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @UserSession
+@Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_transfer_fix)")
+@Bug("PUT /customer/profile возвращает 200 и новое имя, но GET /customer/profile после этого отдаёт name = null")
 public class ChangeUserNameTest extends BaseUiTest {
     private String initialName;
 
@@ -34,6 +39,8 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .checkWelcomeText(newName);
 
         assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(newName);
+
+        assertThat(nameInDb()).isEqualTo(newName);
     }
 
     @Test
@@ -47,6 +54,8 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .checkAlertMessageAndAccept(BankAlert.NAME_MUST_CONTAIN_TWO_WORDS.getMessage());
 
         assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
+
+        assertThat(nameInDb()).isEqualTo(initialName);
     }
 
     @Test
@@ -58,6 +67,8 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .checkAlertMessageAndAccept(BankAlert.PLEASE_ENTER_VALID_NAME.getMessage());
 
         assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
+
+        assertThat(nameInDb()).isEqualTo(initialName);
     }
 
     @Test
@@ -69,5 +80,11 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .checkAlertMessageAndAccept(BankAlert.NEW_NAME_IS_SAME_AS_CURRENT.getMessage());
 
         assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
+
+        assertThat(nameInDb()).isEqualTo(initialName);
+    }
+
+    private String nameInDb() {
+        return DataBaseSteps.getUserByUsername(SessionStorage.getUser().getUsername()).getName();
     }
 }

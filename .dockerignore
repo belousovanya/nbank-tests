@@ -1,0 +1,11 @@
+.git
+.idea
+.env
+target
+build
+test-output
+flaky-runs
+parallel-runs
+diagnostics
+practice-materials
+run.log
