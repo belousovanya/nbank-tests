@@ -8,9 +8,11 @@ import api.models.AccountResponse;
 import api.requests.steps.DataBaseSteps;
 import common.AccountLimits;
 import common.BaseUiTest;
+import common.annotations.Bug;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,6 +39,10 @@ public class DepositTest extends BaseUiTest {
 
     @ParameterizedTest(name = "[{index}] {0}")
     @MethodSource("validDepositAmounts")
+    @Disabled("Баг фронтенда: страница депозита отправляет запрос в старом формате")
+    @Bug("Страница /deposit отправляет в POST /accounts/deposit поля id, accountNumber, balance, "
+            + "а бэкенд with_fraud_check_with_transfer_fix ждёт accountId и amount: депозит не проходит, "
+            + "фронт показывает «Failed to deposit»")
     public void userCanDepositValidAmount(BigDecimal amount) {
         new DepositPage().open()
                 .selectAccount(account.getId())

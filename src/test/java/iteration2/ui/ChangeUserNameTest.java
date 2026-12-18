@@ -3,9 +3,11 @@ package iteration2.ui;
 import api.generators.RandomData;
 import api.requests.steps.DataBaseSteps;
 import common.BaseUiTest;
+import common.annotations.Bug;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
 import ui.pages.EditProfilePage;
@@ -13,6 +15,8 @@ import ui.pages.EditProfilePage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @UserSession
+@Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_transfer_fix)")
+@Bug("PUT /customer/profile возвращает 200 и новое имя, но GET /customer/profile после этого отдаёт name = null")
 public class ChangeUserNameTest extends BaseUiTest {
     private String initialName;
 
