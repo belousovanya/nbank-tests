@@ -1,6 +1,10 @@
 package iteration1.ui;
 
+import api.dao.AccountDao;
+import api.dao.UserDao;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.models.AccountResponse;
+import api.requests.steps.DataBaseSteps;
 import common.BaseUiTest;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
@@ -24,5 +28,10 @@ public class CreateAccountTest extends BaseUiTest {
 
         assertThat(createdAccounts).hasSize(1);
         assertThat(createdAccounts.getFirst().getBalance()).isZero();
+
+        UserDao userDao = DataBaseSteps.getUserByUsername(SessionStorage.getUser().getUsername());
+        List<AccountDao> accountsInDb = DataBaseSteps.getAccountsByCustomerId(userDao.getId());
+        assertThat(accountsInDb).hasSize(1);
+        DaoAndModelAssertions.assertThat(createdAccounts.getFirst(), accountsInDb.getFirst()).match();
     }
 }

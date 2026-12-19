@@ -1,6 +1,9 @@
 package iteration1.api;
 
+import api.dao.UserDao;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.models.*;
+import api.requests.steps.DataBaseSteps;
 import common.BaseTest;
 import api.constants.AuthConstants;
 import io.restassured.response.ValidatableResponse;
@@ -42,6 +45,9 @@ public class LoginUserTest extends BaseTest {
                 .<CustomerResponse>request(Endpoint.ADMIN_ALL_USERS)
                 .getAll();
         softly.assertThat(users).isNotEmpty();
+
+        UserDao adminDao = DataBaseSteps.getUserByUsername(admin.getUsername());
+        DaoAndModelAssertions.assertThat(response, adminDao).match();
     }
 
     @Test
@@ -64,5 +70,8 @@ public class LoginUserTest extends BaseTest {
 
         CustomerResponse profile = new UserSteps(RequestSpecs.withAuthHeader(authHeader)).getProfile();
         softly.assertThat(profile.getUsername()).isEqualTo(user.getUsername());
+
+        UserDao userDao = DataBaseSteps.getUserByUsername(user.getUsername());
+        DaoAndModelAssertions.assertThat(profile, userDao).match();
     }
 }
