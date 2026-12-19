@@ -7,6 +7,7 @@ jobs: # Этапы работы пайплайна
   run-tests:
     name: Set up services (review apps) and run tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # Чтобы зависший запуск не висел до лимита GitHub в 6 часов
     steps: # Шаги внутри job
       - name: Checkout repository # Копирование файлов репозитория внутрь CI агента
         uses: actions/checkout@v4
@@ -28,11 +29,8 @@ jobs: # Этапы работы пайплайна
       - name: Set up services # Настройка сервисов, например, запуск Docker контейнеров
         run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
 
-      - name: Add host.docker.internal to hosts
-        run: echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
-
       - name: Run tests # Запуск тестов с Maven
         run: ./mvnw clean test -q
         env:
-          APIBASEURL: http://host.docker.internal:4111
-          UIBASEURL: http://frontend
+          APIBASEURL: http://localhost:4111 # Тесты запускаются на раннере, backend опубликован на его порт 4111
+          UIBASEURL: http://nginx # Браузер работает в сети nbank-network, где nginx доступен по имени

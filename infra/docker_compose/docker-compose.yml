@@ -3,6 +3,8 @@ services:
     image: nobugsme/nbank:with_fraud_check_with_transfer_fix
     ports:
       - "4111:4111"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/nbank
       - SPRING_DATASOURCE_USERNAME=postgres
