@@ -1,6 +1,13 @@
 package api.requests.steps;
 
-import api.models.*;
+import api.models.AccountResponse;
+import api.models.CustomerNameRequest;
+import api.models.CustomerResponse;
+import api.models.DepositRequest;
+import api.models.DepositResponse;
+import api.models.TransferRequest;
+import api.models.TransferWithFraudCheckResponse;
+import api.models.UpdateProfileResponse;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.ValidatedRequests;
 import api.specs.RequestSpecs;
@@ -49,13 +56,13 @@ public class UserSteps {
         return updateResponse;
     }
 
-    public AccountResponse deposit(int accountId, BigDecimal amount) {
+    public DepositResponse deposit(int accountId, BigDecimal amount) {
         DepositRequest request = DepositRequest.builder()
-                .id(accountId)
-                .balance(amount)
+                .accountId(accountId)
+                .amount(amount)
                 .build();
 
-        AccountResponse depositResponse = requests.<AccountResponse>request(Endpoint.DEPOSIT).post(request);
+        DepositResponse depositResponse = requests.<DepositResponse>request(Endpoint.DEPOSIT).post(request);
 
         AccountResponse accountFromGet = getAccounts().stream()
                 .filter(account -> account.getId() == accountId)
@@ -64,5 +71,15 @@ public class UserSteps {
         assertThat(accountFromGet.getBalance()).isEqualByComparingTo(depositResponse.getBalance());
 
         return depositResponse;
+    }
+
+    public TransferWithFraudCheckResponse transferWithFraudCheck(int senderAccountId, int receiverAccountId, BigDecimal amount) {
+        TransferRequest request = TransferRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(receiverAccountId)
+                .amount(amount)
+                .build();
+
+        return requests.<TransferWithFraudCheckResponse>request(Endpoint.TRANSFER_WITH_FRAUD_CHECK).post(request);
     }
 }

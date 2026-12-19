@@ -12,12 +12,12 @@ import io.restassured.filter.log.ResponseLoggingFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class RequestSpecs {
-    private static Map<String, String> authHeaders = new HashMap<>();
+    private static final Map<String, String> authHeaders = new ConcurrentHashMap<>();
 
     private RequestSpecs() {
     }
@@ -54,22 +54,14 @@ public class RequestSpecs {
     }
 
     public static String getUserAuthHeader(String username, String password) {
-        String userAuthHeader;
-
-        if (!authHeaders.containsKey(username)) {
-            userAuthHeader = new CrudRequester(
-                    RequestSpecs.unauthSpec(),
-                    Endpoint.LOGIN,
-                    ResponseSpecs.requestReturnsOK())
-                    .post(LoginUserRequest.builder().username(username).password(password).build())
-                    .extract()
-                    .header("Authorization");
-
-            authHeaders.put(username, userAuthHeader);
-        } else {
-            userAuthHeader = authHeaders.get(username);
-        }
-
-        return userAuthHeader;
+        // computeIfAbsent атомарный: если два потока одновременно попросят токен одного юзера,
+        // логин выполнится один раз, а второй поток получит уже готовый токен
+        return authHeaders.computeIfAbsent(username, name -> new CrudRequester(
+                RequestSpecs.unauthSpec(),
+                Endpoint.LOGIN,
+                ResponseSpecs.requestReturnsOK())
+                .post(LoginUserRequest.builder().username(name).password(password).build())
+                .extract()
+                .header("Authorization"));
     }
 }
