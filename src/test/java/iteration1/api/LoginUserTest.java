@@ -2,7 +2,11 @@ package iteration1.api;
 
 import api.dao.UserDao;
 import api.dao.comparison.DaoAndModelAssertions;
-import api.models.*;
+import api.models.CreateUserRequest;
+import api.models.CustomerResponse;
+import api.models.LoginUserRequest;
+import api.models.LoginUserResponse;
+import api.models.UserRole;
 import api.requests.steps.DataBaseSteps;
 import common.BaseTest;
 import api.constants.AuthConstants;

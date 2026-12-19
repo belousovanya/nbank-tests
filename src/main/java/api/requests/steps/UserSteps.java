@@ -1,6 +1,13 @@
 package api.requests.steps;
 
-import api.models.*;
+import api.models.AccountResponse;
+import api.models.CustomerNameRequest;
+import api.models.CustomerResponse;
+import api.models.DepositRequest;
+import api.models.DepositResponse;
+import api.models.TransferRequest;
+import api.models.TransferWithFraudCheckResponse;
+import api.models.UpdateProfileResponse;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.ValidatedRequests;
 import api.specs.RequestSpecs;
