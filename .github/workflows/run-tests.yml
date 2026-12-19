@@ -28,6 +28,9 @@ jobs: # Этапы работы пайплайна
       - name: Set up services # Настройка сервисов, например, запуск Docker контейнеров
         run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
 
+      - name: Add host.docker.internal to hosts
+        run: echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
+
       - name: Run tests # Запуск тестов с Maven
         run: ./mvnw clean test -q
         env:
