@@ -46,32 +46,44 @@ public class TransferPage extends BasePage<TransferPage> {
     }
 
     public TransferPage selectSenderAccount(int accountId) {
-        accountSelector.selectOptionByValue(String.valueOf(accountId));
-        return this;
+        return StepLogger.log("Выбрать счёт отправителя с id " + accountId, () -> {
+            accountSelector.selectOptionByValue(String.valueOf(accountId));
+            return this;
+        });
     }
 
     public TransferPage enterRecipientName(String name) {
-        recipientNameInput.setValue(name);
-        return this;
+        return StepLogger.log("Ввести имя получателя '" + name + "'", () -> {
+            recipientNameInput.setValue(name);
+            return this;
+        });
     }
 
     public TransferPage enterRecipientAccountNumber(String accountNumber) {
-        recipientAccountInput.setValue(accountNumber);
-        return this;
+        return StepLogger.log("Ввести счёт получателя " + accountNumber, () -> {
+            recipientAccountInput.setValue(accountNumber);
+            return this;
+        });
     }
 
     public TransferPage enterAmount(String amount) {
-        amountInput.setValue(amount);
-        return this;
+        return StepLogger.log("Ввести сумму " + amount, () -> {
+            amountInput.setValue(amount);
+            return this;
+        });
     }
 
     public TransferPage confirmTransfer() {
-        confirmCheck.click();
-        return this;
+        return StepLogger.log("Подтвердить, что данные верны", () -> {
+            confirmCheck.click();
+            return this;
+        });
     }
 
     public TransferPage sendTransfer() {
-        sendTransferButton.click();
-        return this;
+        return StepLogger.log("Нажать кнопку перевода", () -> {
+            sendTransferButton.click();
+            return this;
+        });
     }
 }

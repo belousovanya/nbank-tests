@@ -6,6 +6,7 @@ import common.AccountLimits;
 import common.BaseTest;
 import common.annotations.Bug;
 import api.generators.RandomData;
+import common.helpers.StepLogger;
 import io.restassured.specification.RequestSpecification;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
@@ -13,6 +14,7 @@ import api.models.TransferRequest;
 import api.models.TransferResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -54,6 +56,7 @@ public class TransferMoneyTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("Пользователь может перевести деньги на счёт другого пользователя")
     public void userCanTransferValidAmountToAnotherUsersAccount() {
         BigDecimal initialBalance = RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT);
         BigDecimal transferAmount = RandomData.getAmount(AccountLimits.MIN_AMOUNT, initialBalance);
@@ -64,37 +67,46 @@ public class TransferMoneyTest extends BaseTest {
                 .<TransferResponse>request(Endpoint.TRANSFER)
                 .post(transferRequest(receiverAccountId, transferAmount));
 
-        softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance.subtract(transferAmount));
-        softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(transferAmount);
+        StepLogger.log("Проверить балансы через API", () -> {
+            softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance.subtract(transferAmount));
+            softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(transferAmount);
+        });
 
         assertTransferSaved(receiverAccountId, transferAmount,
                 initialBalance.subtract(transferAmount), transferAmount);
     }
 
-    @ParameterizedTest(name = "[{index}] Граничная сумма перевода - {0}")
+    @DisplayName("Пользователь может перевести граничную сумму")
+    @ParameterizedTest(name = "[{index}] сумма {0}")
     @ValueSource(strings = {"0.01", "9999.99", "10000.00"})
     public void userCanTransferBoundaryAmount(BigDecimal transferAmount) {
         depositInChunks(transferAmount);
 
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(transferAmount);
+        StepLogger.log("Проверить баланс перед переводом", () -> {
+            assertThat(balanceOf(senderSteps)).isEqualByComparingTo(transferAmount);
+        });
 
         new ValidatedRequests(senderUserSpec)
                 .<TransferResponse>request(Endpoint.TRANSFER)
                 .post(transferRequest(receiverAccountId, transferAmount));
 
-        softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(BigDecimal.ZERO);
-        softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(transferAmount);
+        StepLogger.log("Проверить балансы через API", () -> {
+            softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+            softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(transferAmount);
+        });
 
         assertTransferSaved(receiverAccountId, transferAmount, BigDecimal.ZERO, transferAmount);
     }
 
-    @ParameterizedTest(name = "[{index}] Недопустимая сумма перевода - {0}")
+    @DisplayName("Пользователь не может перевести недопустимую сумму")
+    @ParameterizedTest(name = "[{index}] сумма {0}")
     @ValueSource(strings = {"0", "-0.01"})
     public void userCannotTransferInvalidAmount(BigDecimal transferAmount) {
         checkTransferIsRejected(transferAmount);
     }
 
     @Test
+    @DisplayName("Пользователь не может перевести больше максимальной суммы")
     @Disabled("Баг бэкенда: перевод больше 10000 проходит")
     @Bug("POST /accounts/transfer с суммой 10000.01 возвращает 200 и переводит деньги, ожидаем 400 (лимит перевода 10000)")
     public void userCannotTransferMoreThanMaxAmount() {
@@ -106,18 +118,23 @@ public class TransferMoneyTest extends BaseTest {
                 RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT));
         depositInChunks(initialBalance);
 
-        assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance);
+        StepLogger.log("Проверить баланс перед переводом", () -> {
+            assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance);
+        });
 
         new CrudRequester(senderUserSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnsBadRequest())
                 .post(transferRequest(receiverAccountId, transferAmount));
 
-        softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance);
-        softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        StepLogger.log("Проверить балансы через API", () -> {
+            softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance);
+            softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        });
 
         assertTransferNotSaved(initialBalance);
     }
 
     @Test
+    @DisplayName("Пользователь не может перевести больше, чем есть на счёте")
     public void userCannotTransferMoreThanAvailableBalance() {
         BigDecimal initialBalance = RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT);
 
@@ -128,13 +145,16 @@ public class TransferMoneyTest extends BaseTest {
         new CrudRequester(senderUserSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnsBadRequest())
                 .post(transferRequest(receiverAccountId, transferAmount));
 
-        softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance);
-        softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        StepLogger.log("Проверить балансы через API", () -> {
+            softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance);
+            softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        });
 
         assertTransferNotSaved(initialBalance);
     }
 
     @Test
+    @DisplayName("Пользователь может перевести деньги между своими счетами")
     public void userCanTransferBetweenOwnAccounts() {
         int secondOwnAccountId = senderSteps.createAccount().getId();
 
@@ -150,16 +170,19 @@ public class TransferMoneyTest extends BaseTest {
         Map<Integer, BigDecimal> balancesByAccountId = senderSteps.getAccounts().stream()
                 .collect(Collectors.toMap(AccountResponse::getId, AccountResponse::getBalance));
 
-        softly.assertThat(balancesByAccountId.get(senderAccountId).setScale(AccountLimits.MONEY_SCALE, RoundingMode.HALF_UP))
-                .isEqualByComparingTo(initialBalance.subtract(transferAmount));
-        softly.assertThat(balancesByAccountId.get(secondOwnAccountId).setScale(AccountLimits.MONEY_SCALE, RoundingMode.HALF_UP))
-                .isEqualByComparingTo(transferAmount);
+        StepLogger.log("Проверить балансы обоих счетов через API", () -> {
+            softly.assertThat(balancesByAccountId.get(senderAccountId).setScale(AccountLimits.MONEY_SCALE, RoundingMode.HALF_UP))
+                    .isEqualByComparingTo(initialBalance.subtract(transferAmount));
+            softly.assertThat(balancesByAccountId.get(secondOwnAccountId).setScale(AccountLimits.MONEY_SCALE, RoundingMode.HALF_UP))
+                    .isEqualByComparingTo(transferAmount);
+        });
 
         assertTransferSaved(secondOwnAccountId, transferAmount,
                 initialBalance.subtract(transferAmount), transferAmount);
     }
 
     @Test
+    @DisplayName("Пользователь может перевести весь остаток")
     public void userCanTransferEntireBalance() {
         BigDecimal initialBalance = RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT);
 
@@ -169,8 +192,10 @@ public class TransferMoneyTest extends BaseTest {
                 .<TransferResponse>request(Endpoint.TRANSFER)
                 .post(transferRequest(receiverAccountId, initialBalance));
 
-        softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(BigDecimal.ZERO);
-        softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(initialBalance);
+        StepLogger.log("Проверить балансы через API", () -> {
+            softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+            softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(initialBalance);
+        });
 
         assertTransferSaved(receiverAccountId, initialBalance, BigDecimal.ZERO, initialBalance);
     }
@@ -199,33 +224,37 @@ public class TransferMoneyTest extends BaseTest {
 
     private void assertTransferSaved(int receiverId, BigDecimal amount,
                                      BigDecimal expectedSenderBalance, BigDecimal expectedReceiverBalance) {
-        softly.assertThat(DataBaseSteps.getAccountById(senderAccountId).getBalance())
-                .isEqualByComparingTo(expectedSenderBalance);
-        softly.assertThat(DataBaseSteps.getAccountById(receiverId).getBalance())
-                .isEqualByComparingTo(expectedReceiverBalance);
+        StepLogger.log("Проверить, что перевод сохранился в БД", () -> {
+            softly.assertThat(DataBaseSteps.getAccountById(senderAccountId).getBalance())
+                    .isEqualByComparingTo(expectedSenderBalance);
+            softly.assertThat(DataBaseSteps.getAccountById(receiverId).getBalance())
+                    .isEqualByComparingTo(expectedReceiverBalance);
 
-        TransactionDao transferOut = DataBaseSteps.getTransactionsByAccountId(senderAccountId).getLast();
-        softly.assertThat(transferOut.getType()).isEqualTo(TransactionType.TRANSFER_OUT.name());
-        softly.assertThat(transferOut.getAmount()).isEqualByComparingTo(amount);
-        softly.assertThat(transferOut.getRelatedAccountId()).isEqualTo((long) receiverId);
+            TransactionDao transferOut = DataBaseSteps.getTransactionsByAccountId(senderAccountId).getLast();
+            softly.assertThat(transferOut.getType()).isEqualTo(TransactionType.TRANSFER_OUT.name());
+            softly.assertThat(transferOut.getAmount()).isEqualByComparingTo(amount);
+            softly.assertThat(transferOut.getRelatedAccountId()).isEqualTo((long) receiverId);
 
-        List<TransactionDao> receiverTransactions = DataBaseSteps.getTransactionsByAccountId(receiverId);
-        assertThat(receiverTransactions).hasSize(1);
-        TransactionDao transferIn = receiverTransactions.getFirst();
-        softly.assertThat(transferIn.getType()).isEqualTo(TransactionType.TRANSFER_IN.name());
-        softly.assertThat(transferIn.getAmount()).isEqualByComparingTo(amount);
-        softly.assertThat(transferIn.getRelatedAccountId()).isEqualTo((long) senderAccountId);
+            List<TransactionDao> receiverTransactions = DataBaseSteps.getTransactionsByAccountId(receiverId);
+            assertThat(receiverTransactions).hasSize(1);
+            TransactionDao transferIn = receiverTransactions.getFirst();
+            softly.assertThat(transferIn.getType()).isEqualTo(TransactionType.TRANSFER_IN.name());
+            softly.assertThat(transferIn.getAmount()).isEqualByComparingTo(amount);
+            softly.assertThat(transferIn.getRelatedAccountId()).isEqualTo((long) senderAccountId);
+        });
     }
 
     private void assertTransferNotSaved(BigDecimal expectedSenderBalance) {
-        softly.assertThat(DataBaseSteps.getAccountById(senderAccountId).getBalance())
-                .isEqualByComparingTo(expectedSenderBalance);
-        softly.assertThat(DataBaseSteps.getTransactionsByAccountId(senderAccountId))
-                .extracting(TransactionDao::getType)
-                .containsOnly(TransactionType.DEPOSIT.name());
+        StepLogger.log("Проверить в БД, что перевода не было", () -> {
+            softly.assertThat(DataBaseSteps.getAccountById(senderAccountId).getBalance())
+                    .isEqualByComparingTo(expectedSenderBalance);
+            softly.assertThat(DataBaseSteps.getTransactionsByAccountId(senderAccountId))
+                    .extracting(TransactionDao::getType)
+                    .containsOnly(TransactionType.DEPOSIT.name());
 
-        softly.assertThat(DataBaseSteps.getAccountById(receiverAccountId).getBalance())
-                .isEqualByComparingTo(BigDecimal.ZERO);
-        softly.assertThat(DataBaseSteps.getTransactionsByAccountId(receiverAccountId)).isEmpty();
+            softly.assertThat(DataBaseSteps.getAccountById(receiverAccountId).getBalance())
+                    .isEqualByComparingTo(BigDecimal.ZERO);
+            softly.assertThat(DataBaseSteps.getTransactionsByAccountId(receiverAccountId)).isEmpty();
+        });
     }
 }

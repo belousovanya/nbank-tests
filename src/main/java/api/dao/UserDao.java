@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 /**
  * Одна строка таблицы customers.
@@ -18,6 +19,7 @@ import lombok.NoArgsConstructor;
 public class UserDao extends BaseDao {
     private Long id;
     private String username;
+    @ToString.Exclude
     private String password;
     private String name;
     private String role;

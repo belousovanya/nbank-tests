@@ -5,9 +5,11 @@ import api.requests.steps.DataBaseSteps;
 import common.BaseUiTest;
 import common.annotations.Bug;
 import common.annotations.UserSession;
+import common.helpers.StepLogger;
 import common.storage.SessionStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import ui.pages.BankAlert;
 import ui.pages.EditProfilePage;
@@ -27,6 +29,7 @@ public class ChangeUserNameTest extends BaseUiTest {
     }
 
     @Test
+    @DisplayName("Пользователь может сменить имя")
     public void userCanChangeName() {
         String newName = RandomData.getName();
 
@@ -38,12 +41,15 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .goToUserDashboard()
                 .checkWelcomeText(newName);
 
-        assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(newName);
+        StepLogger.log("Проверить имя в профиле и в БД", () -> {
+            assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(newName);
 
-        assertThat(nameInDb()).isEqualTo(newName);
+            assertThat(nameInDb()).isEqualTo(newName);
+        });
     }
 
     @Test
+    @DisplayName("Пользователь не может сменить имя на одно слово")
     public void userCannotChangeNameToInvalidValue() {
         String newName = RandomData.getNamePart();
 
@@ -53,12 +59,15 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .saveChanges()
                 .checkAlertMessageAndAccept(BankAlert.NAME_MUST_CONTAIN_TWO_WORDS.getMessage());
 
-        assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
+        StepLogger.log("Проверить имя в профиле и в БД", () -> {
+            assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
 
-        assertThat(nameInDb()).isEqualTo(initialName);
+            assertThat(nameInDb()).isEqualTo(initialName);
+        });
     }
 
     @Test
+    @DisplayName("Пользователь не может сохранить пустое имя")
     public void userCannotChangeNameToEmpty() {
         new EditProfilePage().open()
                 .checkCurrentName(initialName)
@@ -66,12 +75,15 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .saveChanges()
                 .checkAlertMessageAndAccept(BankAlert.PLEASE_ENTER_VALID_NAME.getMessage());
 
-        assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
+        StepLogger.log("Проверить имя в профиле и в БД", () -> {
+            assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
 
-        assertThat(nameInDb()).isEqualTo(initialName);
+            assertThat(nameInDb()).isEqualTo(initialName);
+        });
     }
 
     @Test
+    @DisplayName("Пользователь не может сменить имя на такое же")
     public void userCannotChangeNameToSameName() {
         new EditProfilePage().open()
                 .checkCurrentName(initialName)
@@ -79,9 +91,11 @@ public class ChangeUserNameTest extends BaseUiTest {
                 .saveChanges()
                 .checkAlertMessageAndAccept(BankAlert.NEW_NAME_IS_SAME_AS_CURRENT.getMessage());
 
-        assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
+        StepLogger.log("Проверить имя в профиле и в БД", () -> {
+            assertThat(SessionStorage.getSteps().getProfile().getName()).isEqualTo(initialName);
 
-        assertThat(nameInDb()).isEqualTo(initialName);
+            assertThat(nameInDb()).isEqualTo(initialName);
+        });
     }
 
     private String nameInDb() {

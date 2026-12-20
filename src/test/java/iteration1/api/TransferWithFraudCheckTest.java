@@ -17,10 +17,12 @@ import common.AccountLimits;
 import common.BaseTest;
 import common.annotations.Bug;
 import common.annotations.FraudCheckMock;
+import common.helpers.StepLogger;
 import common.mocks.FraudServiceBehavior;
 import common.mocks.FraudServiceMock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -57,6 +59,7 @@ public class TransferWithFraudCheckTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("Одобренный перевод проходит сразу")
     @FraudCheckMock
     public void approvedTransferIsProcessedImmediately(FraudServiceMock fraudService) {
         TransferWithFraudCheckResponse response = transferWithFraudCheck();
@@ -67,6 +70,7 @@ public class TransferWithFraudCheckTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("При заблокированном переводе деньги не списываются")
     @FraudCheckMock(decision = FraudDecision.BLOCKED, riskScore = 0.9, reason = "High risk transaction")
     public void blockedTransferDoesNotMoveMoney(FraudServiceMock fraudService) {
         TransferWithFraudCheckResponse response = transferWithFraudCheck();
@@ -77,24 +81,28 @@ public class TransferWithFraudCheckTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("Перевод уходит на ручную проверку по решению Fraud Service")
     @FraudCheckMock(decision = FraudDecision.REVIEW_REQUIRED, riskScore = 0.6, reason = "Suspicious transaction")
     public void transferGoesToManualReviewByDecision(FraudServiceMock fraudService) {
         checkTransferWaitsFor(TransferStatus.MANUAL_REVIEW_REQUIRED, fraudService);
     }
 
     @Test
+    @DisplayName("Перевод уходит на ручную проверку по флагу requiresManualReview")
     @FraudCheckMock(requiresManualReview = true)
     public void transferGoesToManualReviewByFlag(FraudServiceMock fraudService) {
         checkTransferWaitsFor(TransferStatus.MANUAL_REVIEW_REQUIRED, fraudService);
     }
 
     @Test
+    @DisplayName("Перевод требует верификации по решению Fraud Service")
     @FraudCheckMock(decision = FraudDecision.VERIFICATION_REQUIRED, riskScore = 0.6, reason = "Unusual transaction")
     public void transferRequiresVerificationByDecision(FraudServiceMock fraudService) {
         checkTransferWaitsFor(TransferStatus.VERIFICATION_REQUIRED, fraudService);
     }
 
     @Test
+    @DisplayName("Перевод требует верификации по флагу additionalVerificationRequired")
     @Disabled("Баг бэкенда: перевод проходит, хотя Fraud Service требует доп. верификацию")
     @Bug("decision=APPROVED и additionalVerificationRequired=true: банк возвращает status=APPROVED и переводит деньги, "
             + "ожидаем VERIFICATION_REQUIRED")
@@ -104,6 +112,7 @@ public class TransferWithFraudCheckTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("Перевод уходит на ручную проверку, если Fraud Service долго не отвечает")
     @Disabled("Баг бэкенда: банк не прерывает ожидание ответа Fraud Service")
     @Bug("Fraud Service отвечает через 60 секунд: банк дожидается ответа и проводит перевод, "
             + "ожидаем fallback в MANUAL_REVIEW_REQUIRED")
@@ -113,12 +122,14 @@ public class TransferWithFraudCheckTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("Перевод уходит на ручную проверку, если Fraud Service недоступен")
     @FraudCheckMock(behavior = FraudServiceBehavior.CONNECTION_ERROR)
     public void transferGoesToManualReviewOnConnectionError(FraudServiceMock fraudService) {
         checkFallbackToManualReview(fraudService, SERVICE_UNAVAILABLE);
     }
 
     @Test
+    @DisplayName("Перевод уходит на ручную проверку, если Fraud Service вернул ошибку 500")
     @FraudCheckMock(behavior = FraudServiceBehavior.SERVER_ERROR)
     public void transferGoesToManualReviewOnServerError(FraudServiceMock fraudService) {
         checkFallbackToManualReview(fraudService, SERVER_ERROR);
@@ -147,7 +158,9 @@ public class TransferWithFraudCheckTest extends BaseTest {
         assertResponse(response, TransferStatus.MANUAL_REVIEW_REQUIRED, fallback);
         assertMoneyNotMoved();
 
-        softly.assertThat(fraudService.getRequests()).isNotEmpty();
+        StepLogger.log("Проверить, что банк обращался в Fraud Service", () -> {
+            softly.assertThat(fraudService.getRequests()).isNotEmpty();
+        });
     }
 
     private void assertResponse(TransferWithFraudCheckResponse response, TransferStatus status, FraudCheckResponse fraud) {
@@ -163,40 +176,51 @@ public class TransferWithFraudCheckTest extends BaseTest {
                 .requiresVerification(fraud.isAdditionalVerificationRequired())
                 .build();
 
-        softly.check(() -> ModelAssertions.assertThatModels(expected, response).match());
+        softly.check(() -> StepLogger.log("Сверить ответ на перевод с ожидаемым",
+                () -> ModelAssertions.assertThatModels(expected, response).match()));
     }
 
     private void assertMoneyTransferred() {
         assertBalances(initialBalance.subtract(transferAmount), transferAmount);
 
-        softly.assertThat(DataBaseSteps.getTransactionsByAccountId(receiverAccountId))
-                .extracting(TransactionDao::getType)
-                .containsExactly(TransactionType.TRANSFER_IN.name());
+        StepLogger.log("Проверить, что у получателя в БД одно зачисление", () -> {
+            softly.assertThat(DataBaseSteps.getTransactionsByAccountId(receiverAccountId))
+                    .extracting(TransactionDao::getType)
+                    .containsExactly(TransactionType.TRANSFER_IN.name());
+        });
     }
 
     private void assertMoneyNotMoved() {
         assertBalances(initialBalance, BigDecimal.ZERO);
 
-        softly.assertThat(DataBaseSteps.getTransactionsByAccountId(receiverAccountId)).isEmpty();
+        StepLogger.log("Проверить, что у получателя в БД нет транзакций", () -> {
+            softly.assertThat(DataBaseSteps.getTransactionsByAccountId(receiverAccountId)).isEmpty();
+        });
     }
 
     private void assertBalances(BigDecimal expectedSenderBalance, BigDecimal expectedReceiverBalance) {
-        softly.assertThat(senderSteps.getAccounts().get(0).getBalance()).isEqualByComparingTo(expectedSenderBalance);
-        softly.assertThat(receiverSteps.getAccounts().get(0).getBalance()).isEqualByComparingTo(expectedReceiverBalance);
+        StepLogger.log("Проверить балансы через API", () -> {
+            softly.assertThat(senderSteps.getAccounts().get(0).getBalance()).isEqualByComparingTo(expectedSenderBalance);
+            softly.assertThat(receiverSteps.getAccounts().get(0).getBalance()).isEqualByComparingTo(expectedReceiverBalance);
+        });
 
-        softly.assertThat(DataBaseSteps.getAccountById(senderAccountId).getBalance())
-                .isEqualByComparingTo(expectedSenderBalance);
-        softly.assertThat(DataBaseSteps.getAccountById(receiverAccountId).getBalance())
-                .isEqualByComparingTo(expectedReceiverBalance);
+        StepLogger.log("Проверить балансы в БД", () -> {
+            softly.assertThat(DataBaseSteps.getAccountById(senderAccountId).getBalance())
+                    .isEqualByComparingTo(expectedSenderBalance);
+            softly.assertThat(DataBaseSteps.getAccountById(receiverAccountId).getBalance())
+                    .isEqualByComparingTo(expectedReceiverBalance);
+        });
     }
 
     private void assertSentToFraudCheckOnce(FraudServiceMock fraudService, TransferWithFraudCheckResponse response) {
-        List<FraudCheckRequest> requests = fraudService.getRequests();
-        assertThat(requests).hasSize(1);
-        FraudCheckRequest request = requests.getFirst();
-        softly.assertThat(request.getTransactionId()).isEqualTo(response.getTransactionId());
-        softly.assertThat(request.getAccountId()).isEqualTo(senderAccountId);
-        softly.assertThat(request.getRelatedAccountId()).isEqualTo(receiverAccountId);
-        softly.assertThat(request.getAmount()).isEqualByComparingTo(transferAmount);
+        StepLogger.log("Проверить, что банк отправил в Fraud Service один запрос", () -> {
+            List<FraudCheckRequest> requests = fraudService.getRequests();
+            assertThat(requests).hasSize(1);
+            FraudCheckRequest request = requests.getFirst();
+            softly.assertThat(request.getTransactionId()).isEqualTo(response.getTransactionId());
+            softly.assertThat(request.getAccountId()).isEqualTo(senderAccountId);
+            softly.assertThat(request.getRelatedAccountId()).isEqualTo(receiverAccountId);
+            softly.assertThat(request.getAmount()).isEqualByComparingTo(transferAmount);
+        });
     }
 }

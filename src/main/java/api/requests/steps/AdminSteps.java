@@ -39,7 +39,8 @@ public class AdminSteps {
                             .<CustomerResponse>request(Endpoint.GET_PROFILE)
                             .get();
 
-            ModelAssertions.assertThatModels(createdUser, profile).match();
+            StepLogger.log("Сверить ответ с профилем",
+                    () -> ModelAssertions.assertThatModels(createdUser, profile).match());
 
             return userRequest;
         });
