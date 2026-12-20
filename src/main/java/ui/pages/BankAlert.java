@@ -20,6 +20,7 @@ public enum BankAlert {
     PLEASE_ENTER_VALID_AMOUNT("❌ Please enter a valid amount"),
     PLEASE_SELECT_AN_ACCOUNT("❌ Please select an account"),
 
+    UNABLE_TO_FETCH_TRANSACTIONS("❌ Unable to fetch transactions. Please try again."),
     TRANSFER_SUCCESSFULLY("Successfully transferred $%s to account %s"),
     TRANSFER_INSUFFICIENT_FUNDS("❌ Error: Invalid transfer: insufficient funds or invalid accounts"),
     PLEASE_FILL_ALL_FIELDS_AND_CONFIRM("Please fill all fields and confirm."),

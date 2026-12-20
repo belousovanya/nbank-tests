@@ -35,8 +35,12 @@ public abstract class BasePage<T extends BasePage> {
     }
 
     public T checkAlertMessageAndAccept(String bankAlert) {
+        return checkAlertMessageAndAccept(bankAlert, ALERT_TIMEOUT);
+    }
+
+    protected T checkAlertMessageAndAccept(String bankAlert, Duration timeout) {
         return StepLogger.log("Проверить и закрыть алерт: " + bankAlert, () -> {
-            Alert alert = switchTo().alert(ALERT_TIMEOUT);
+            Alert alert = switchTo().alert(timeout);
             assertThat(alert.getText()).contains(bankAlert);
             alert.accept();
             return (T) this;
