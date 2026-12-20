@@ -1,29 +1,39 @@
 package iteration2.api;
 
-import common.AccountLimits;
-import common.BaseTest;
-import common.annotations.Bug;
+import api.dao.AccountDao;
+import api.dao.TransactionDao;
+import api.dao.TransactionType;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.generators.RandomData;
-import io.restassured.specification.RequestSpecification;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
 import api.models.DepositRequest;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import api.models.DepositResponse;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.ValidatedRequests;
 import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.steps.AdminSteps;
+import api.requests.steps.DataBaseSteps;
 import api.requests.steps.UserSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
+import common.AccountLimits;
+import common.BaseTest;
+import common.annotations.Bug;
+import common.helpers.StepLogger;
+import io.restassured.specification.RequestSpecification;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class DepositTest extends BaseTest {
     private static final int NONEXISTENT_ACCOUNT_ID_MIN = 1_000_000;
@@ -40,35 +50,57 @@ public class DepositTest extends BaseTest {
         accountId = userSteps.createAccount().getId();
     }
 
-    @ParameterizedTest
+    @DisplayName("Пользователь может внести депозит")
+    @ParameterizedTest(name = "[{index}] сумма {0}")
     @ValueSource(doubles = {0.01, 4999.99, 5000})
     public void userCanDepositValidAmount(double amount) {
         DepositRequest depositRequest = DepositRequest.builder()
-                .id(accountId)
-                .balance(BigDecimal.valueOf(amount))
+                .accountId(accountId)
+                .amount(BigDecimal.valueOf(amount))
                 .build();
 
-        AccountResponse depositResponse = new ValidatedRequests(userSpec)
-                .<AccountResponse>request(Endpoint.DEPOSIT)
+        DepositResponse depositResponse = new ValidatedRequests(userSpec)
+                .<DepositResponse>request(Endpoint.DEPOSIT)
                 .post(depositRequest);
 
-        softly.assertThat(depositResponse.getBalance())
-                .isEqualByComparingTo(depositRequest.getBalance());
+        StepLogger.log("Проверить баланс в ответе", () -> {
+            softly.assertThat(depositResponse.getBalance())
+                    .isEqualByComparingTo(depositRequest.getAmount());
+        });
 
         List<AccountResponse> accounts = userSteps.getAccounts();
 
-        softly.assertThat(accounts.get(0).getBalance())
-                .isEqualByComparingTo(depositRequest.getBalance());
+        StepLogger.log("Проверить баланс через API", () -> {
+            softly.assertThat(accounts.get(0).getBalance())
+                    .isEqualByComparingTo(depositRequest.getAmount());
+        });
+
+        AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
+        StepLogger.log("Проверить баланс в БД", () -> {
+            softly.assertThat(accountDao.getBalance())
+                    .isEqualByComparingTo(depositRequest.getAmount());
+        });
+        StepLogger.log("Сверить ответ на депозит со счётом в БД",
+                () -> DaoAndModelAssertions.assertThat(depositResponse, accountDao).match());
+
+        List<TransactionDao> transactions = DataBaseSteps.getTransactionsByAccountId(accountId);
+        StepLogger.log("Проверить, что в БД одна транзакция депозита", () -> {
+            assertThat(transactions).hasSize(1);
+            TransactionDao deposit = transactions.getFirst();
+            softly.assertThat(deposit.getType()).isEqualTo(TransactionType.DEPOSIT.name());
+            softly.assertThat(deposit.getAmount()).isEqualByComparingTo(depositRequest.getAmount());
+        });
     }
 
-
-    @ParameterizedTest
+    @DisplayName("Пользователь не может внести депозит с недопустимой суммой")
+    @ParameterizedTest(name = "[{index}] сумма {0}")
     @ValueSource(doubles = {0, -0.01})
     public void userCanNotDepositInvalidAmount(double amount) {
         checkDepositIsRejected(BigDecimal.valueOf(amount));
     }
 
     @Test
+    @DisplayName("Пользователь не может внести депозит больше максимальной суммы")
     @Disabled("Баг бэкенда: депозит больше 5000 принимается")
     @Bug("POST /accounts/deposit с суммой 5000.01 возвращает 200 и зачисляет деньги, ожидаем 400 (лимит депозита 5000)")
     public void userCanNotDepositMoreThanMaxAmount() {
@@ -77,8 +109,8 @@ public class DepositTest extends BaseTest {
 
     private void checkDepositIsRejected(BigDecimal amount) {
         DepositRequest depositRequest = DepositRequest.builder()
-                .id(accountId)
-                .balance(amount)
+                .accountId(accountId)
+                .amount(amount)
                 .build();
 
         new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnsBadRequest())
@@ -86,11 +118,16 @@ public class DepositTest extends BaseTest {
 
         List<AccountResponse> accounts = userSteps.getAccounts();
 
-        softly.assertThat(accounts.get(0).getBalance())
-                .isEqualByComparingTo(BigDecimal.ZERO);
+        StepLogger.log("Проверить через API, что баланс не изменился", () -> {
+            softly.assertThat(accounts.get(0).getBalance())
+                    .isEqualByComparingTo(BigDecimal.ZERO);
+        });
+
+        assertAccountUnchanged(accountId);
     }
 
     @Test
+    @DisplayName("Пользователь не может внести депозит на чужой счёт")
     public void userCannotDepositToAnotherUsersAccount() {
         CreateUserRequest anotherUser = AdminSteps.createUser();
         RequestSpecification anotherUserSpec = RequestSpecs.authAsUser(anotherUser.getUsername(), anotherUser.getPassword());
@@ -98,8 +135,8 @@ public class DepositTest extends BaseTest {
         int anotherAccountId = anotherUserSteps.createAccount().getId();
 
         DepositRequest depositRequest = DepositRequest.builder()
-                .id(anotherAccountId)
-                .balance(RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT))
+                .accountId(anotherAccountId)
+                .amount(RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT))
                 .build();
 
         new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnsForbidden())
@@ -107,17 +144,22 @@ public class DepositTest extends BaseTest {
 
         List<AccountResponse> accounts = anotherUserSteps.getAccounts();
 
-        softly.assertThat(accounts.get(0).getBalance())
-                .isEqualByComparingTo(BigDecimal.ZERO);
+        StepLogger.log("Проверить через API, что баланс не изменился", () -> {
+            softly.assertThat(accounts.get(0).getBalance())
+                    .isEqualByComparingTo(BigDecimal.ZERO);
+        });
+
+        assertAccountUnchanged(anotherAccountId);
     }
 
     @Test
+    @DisplayName("Пользователь не может внести депозит на несуществующий счёт")
     public void userCannotDepositToNonexistentAccount() {
         int nonexistentAccountId = ThreadLocalRandom.current().nextInt(NONEXISTENT_ACCOUNT_ID_MIN, Integer.MAX_VALUE);
 
         DepositRequest depositRequest = DepositRequest.builder()
-                .id(nonexistentAccountId)
-                .balance(RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT))
+                .accountId(nonexistentAccountId)
+                .amount(RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT))
                 .build();
 
         new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.requestReturnsForbidden())
@@ -125,7 +167,22 @@ public class DepositTest extends BaseTest {
 
         List<AccountResponse> accounts = userSteps.getAccounts();
 
-        softly.assertThat(accounts.get(0).getBalance())
-                .isEqualByComparingTo(BigDecimal.ZERO);
+        StepLogger.log("Проверить через API, что баланс не изменился", () -> {
+            softly.assertThat(accounts.get(0).getBalance())
+                    .isEqualByComparingTo(BigDecimal.ZERO);
+        });
+
+        assertAccountUnchanged(accountId);
+        StepLogger.log("Проверить, что счёта нет в БД", () -> {
+            softly.assertThat(DataBaseSteps.getAccountById(nonexistentAccountId)).isNull();
+        });
+    }
+
+    private void assertAccountUnchanged(int accountId) {
+        StepLogger.log("Проверить, что счёт в БД не изменился", () -> {
+            AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
+            softly.assertThat(accountDao.getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
+            softly.assertThat(DataBaseSteps.getTransactionsByAccountId(accountId)).isEmpty();
+        });
     }
 }

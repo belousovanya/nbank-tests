@@ -1,0 +1,71 @@
+name: Run tests
+
+# Триггер
+on: [ push, workflow_dispatch ]
+
+jobs: # Этапы работы пайплайна
+  run-tests:
+    name: Set up services (review apps) and run tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # Чтобы зависший запуск не висел до лимита GitHub в 6 часов
+    steps: # Шаги внутри job
+      - name: Checkout repository # Копирование файлов репозитория внутрь CI агента
+        uses: actions/checkout@v4
+
+      - name: Set up JDK # Установка JDK для работы с проектом
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'corretto'
+          java-version: '21'
+
+      - name: Cache Maven repository # Кэширование репозитория Maven для ускорения сборки
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Set up services # Настройка сервисов, например, запуск Docker контейнеров
+        run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
+
+      - name: Run tests # Запуск тестов с Maven
+        run: ./mvnw clean test -q
+        env:
+          APIBASEURL: http://localhost:4111 # Тесты запускаются на раннере, backend опубликован на его порт 4111
+          UIBASEURL: http://nginx # Браузер работает в сети nbank-network, где nginx доступен по имени
+
+      - name: Run Swagger Coverage # Сборка отчёта о покрытии API, swagger-coverage-report.html появится в корне проекта
+        if: always() # Отчёт нужен, даже если тесты упали
+        run: ./.swagger-coverage-commandline/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
+
+      - name: Load test report history # Скачивание ветки gh-pages с отчётами прошлых запусков в папку gh-pages
+        uses: actions/checkout@v4
+        if: always()
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Build test report # Сборка отчёта Allure: результаты текущего запуска + история прошлых
+        uses: simple-elf/allure-report-action@v1.15
+        if: always()
+        with:
+          gh_pages: gh-pages # Папка из предыдущего шага
+          allure_results: target/allure-results # Путь из allure.properties
+          allure_history: allure-history # Папка, которую потом опубликуем
+
+      - name: Build Swagger Coverage report # Копирование отчёта Swagger Coverage рядом с отчётом Allure этого же запуска
+        if: always()
+        run: sudo cp swagger-coverage-report.html allure-history/${{ github.run_number }}/swagger-coverage-report.html
+
+      - name: Publish test report # Отправка папки allure-history в ветку gh-pages, после этого GitHub обновит сайт
+        uses: peaceiris/actions-gh-pages@v4
+        if: always()
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }} # GitHub создаёт этот токен сам на каждый запуск
+          publish_branch: gh-pages
+          publish_dir: allure-history
+
+      - name: Clean up services # Остановка сервисов, даже если предыдущие шаги упали
+        if: always()
+        run: cd infra/docker_compose && docker compose down

@@ -1,5 +1,6 @@
 package api.requests.skelethon.requesters;
 
+import api.configs.Config;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
@@ -8,10 +9,13 @@ import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.HttpRequest;
 import api.requests.skelethon.interfaces.CrudEndpointInterface;
 import api.requests.skelethon.interfaces.GetAllEndpointInterface;
+import common.helpers.StepLogger;
 
 import static io.restassured.RestAssured.given;
 
 public class CrudRequester extends HttpRequest implements CrudEndpointInterface, GetAllEndpointInterface {
+    // Версия API - часть пути, а не базового адреса: так Swagger Coverage видит тот же путь, что и в документации
+    private static final String API_VERSION = Config.getProperty(Config.API_VERSION);
 
     public CrudRequester(RequestSpecification requestSpecification, Endpoint endpoint, ResponseSpecification responseSpecification) {
         super(requestSpecification, endpoint, responseSpecification);
@@ -19,54 +23,54 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface,
 
     @Override
     public ValidatableResponse post() {
-        return given()
+        return StepLogger.log("Отправить запрос POST " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
-                .post(endpoint.getUrl())
+                .post(API_VERSION + endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
     public ValidatableResponse post(BaseModel model) {
-        return given()
+        return StepLogger.log("Отправить запрос POST " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .body(model)
-                .post(endpoint.getUrl())
+                .post(API_VERSION + endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
     public ValidatableResponse getAll() {
-        return given()
+        return StepLogger.log("Отправить запрос GET " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
-                .get(endpoint.getUrl())
+                .get(API_VERSION + endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
     public ValidatableResponse get() {
-        return given()
+        return StepLogger.log("Отправить запрос GET " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
-                .get(endpoint.getUrl())
+                .get(API_VERSION + endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
     public ValidatableResponse put(BaseModel model) {
-        return given()
+        return StepLogger.log("Отправить запрос PUT " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .body(model)
-                .put(endpoint.getUrl())
+                .put(API_VERSION + endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
