@@ -1,0 +1,1 @@
+На странице открыт алерт: ❌ Please deposit less or equal to 5000$.
