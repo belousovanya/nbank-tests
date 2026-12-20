@@ -37,3 +37,12 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Docker ###
+test-output/
+.env
+
+### Allure ###
+.allure/
+allure-results/
+allure-report/

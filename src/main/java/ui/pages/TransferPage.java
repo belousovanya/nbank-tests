@@ -2,10 +2,17 @@ package ui.pages;
 
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.ex.AlertNotFoundError;
+import common.helpers.StepLogger;
+import io.qameta.allure.Allure;
+
+import java.time.Duration;
 
 import static com.codeborne.selenide.Selenide.$;
 
 public class TransferPage extends BasePage<TransferPage> {
+    private static final Duration TRANSACTIONS_ALERT_TIMEOUT = Duration.ofSeconds(5);
+
     private final SelenideElement accountSelector = $(Selectors.byClassName("account-selector"));
     private final SelenideElement recipientNameInput = $(Selectors.byAttribute("placeholder", "Enter recipient name"));
     private final SelenideElement recipientAccountInput = $(Selectors.byAttribute("placeholder", "Enter recipient account number"));
@@ -16,6 +23,26 @@ public class TransferPage extends BasePage<TransferPage> {
     @Override
     public String url() {
         return "/transfer";
+    }
+
+    @Override
+    public TransferPage open() {
+        TransferPage page = super.open();
+        closeTransactionsAlert();
+        return page;
+    }
+
+    // Обход бага: GET /customer/accounts не возвращает поле transactions, фронт на этом падает
+    // и при открытии страницы показывает алерт. Если он всплывёт посреди действия с формой, тест упадёт,
+    // поэтому закрываем его сразу. Когда баг починят, алерта не будет, и метод можно удалить
+    private void closeTransactionsAlert() {
+        StepLogger.log("Закрыть алерт о транзакциях, если он появился", () -> {
+            try {
+                checkAlertMessageAndAccept(BankAlert.UNABLE_TO_FETCH_TRANSACTIONS.getMessage(), TRANSACTIONS_ALERT_TIMEOUT);
+            } catch (AlertNotFoundError e) {
+                Allure.step("Алерт не появился");
+            }
+        });
     }
 
     public TransferPage selectSenderAccount(int accountId) {

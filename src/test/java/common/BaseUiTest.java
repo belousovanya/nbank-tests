@@ -4,22 +4,22 @@ import api.configs.Config;
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.Selenide;
 import common.extensions.AdminSessionExtension;
+import common.extensions.AllureSelenideExtension;
 import common.extensions.BrowserMatchExtension;
 import common.extensions.EnvironmentMatchExtension;
 import common.extensions.UserSessionExtension;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Map;
 
+@ExtendWith(AllureSelenideExtension.class)
 @ExtendWith(AdminSessionExtension.class)
 @ExtendWith(UserSessionExtension.class)
 @ExtendWith(BrowserMatchExtension.class)
 @ExtendWith(EnvironmentMatchExtension.class)
 public class BaseUiTest extends BaseTest {
-    @BeforeAll
-    public static void setupSelenoid() {
+    static {
         Configuration.remote = Config.getProperty("uiRemote");
         Configuration.baseUrl = Config.getProperty("uiBaseUrl");
         Configuration.browser = Config.getProperty("browser");
@@ -32,8 +32,8 @@ public class BaseUiTest extends BaseTest {
         );
     }
 
-    @AfterAll
-    public static void closeBrowser() {
+    @AfterEach
+    public void closeBrowser() {
         Selenide.closeWebDriver();
     }
 

@@ -4,6 +4,7 @@ import api.configs.Config;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
+import common.helpers.StepLogger;
 import common.utils.RetryUtils;
 import lombok.Getter;
 import ui.elements.UserBage;
@@ -27,10 +28,12 @@ public class AdminPanel extends BasePage<AdminPanel> {
     }
 
     public AdminPanel createUser(String username, String password) {
-        usernameInput.sendKeys(username);
-        passwordInput.sendKeys(password);
-        addUserButton.click();
-        return this;
+        return StepLogger.log("Создать пользователя '" + username + "' в админке", () -> {
+            usernameInput.sendKeys(username);
+            passwordInput.sendKeys(password);
+            addUserButton.click();
+            return this;
+        });
     }
 
     public UserBage findUserByUsername(String username) {
@@ -48,7 +51,8 @@ public class AdminPanel extends BasePage<AdminPanel> {
     }
 
     public List<UserBage> getAllUsers() {
-        return generatePageElements(usersList(), UserBage::new);
+        return StepLogger.log("Получить всех пользователей из списка All Users",
+                () -> generatePageElements(usersList(), UserBage::new));
     }
 
     private SelenideElement userItem(String username) {

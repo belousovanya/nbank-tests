@@ -1,0 +1,44 @@
+name: Build and push Docker image
+
+# Запускается только тогда, когда в пуше есть изменения в папке src
+on:
+  push:
+    paths:
+      - 'src/**'
+
+jobs:
+  build-and-push:
+    name: Build, checkstyle and push Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOCKERHUB_USERNAME: belousovanyaa
+      IMAGE_NAME: belousovanyaa/nbank-tests
+    steps:
+      - name: Checkout repository # Копирование файлов репозитория внутрь CI агента
+        uses: actions/checkout@v4
+
+      - name: Set up JDK # Установка JDK и кэш зависимостей Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'corretto'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Build project # Сборка: компиляция main и test, тесты не запускаем
+        run: ./mvnw -B clean package -DskipTests
+
+      - name: Run Checkstyle # Проверка стиля кода после сборки, при нарушениях шаг падает
+        run: ./mvnw -B checkstyle:check
+
+      - name: Log in to Docker Hub # Токен хранится в секретах репозитория
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build Docker image # Тег образа = hash текущего коммита
+        run: docker build -t "$IMAGE_NAME:${{ github.sha }}" .
+
+      - name: Push Docker image # Отправка образа в Docker Hub
+        run: docker push "$IMAGE_NAME:${{ github.sha }}"
