@@ -38,7 +38,7 @@ jobs: # Этапы работы пайплайна
         run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
 
       - name: Wait for backend # С эмуляцией бэкенд стартует дольше, без ожидания тесты начнутся раньше него
-        run: curl -fsS -o /dev/null --retry 60 --retry-delay 3 --retry-all-errors http://localhost:4111/v3/api-docs
+        run: curl -fsS -o /dev/null --retry 120 --retry-delay 3 --retry-all-errors http://localhost:4111/v3/api-docs
 
       - name: Run tests # Запуск тестов с Maven
         run: ./mvnw clean test -q
