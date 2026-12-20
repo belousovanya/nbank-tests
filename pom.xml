@@ -14,6 +14,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <allure.version>2.29.1</allure.version>
         <aspectj.version>1.9.22.1</aspectj.version>
+        <swagger-coverage.version>1.5.0</swagger-coverage.version>
     </properties>
     <dependencies>
         <dependency>
@@ -104,6 +105,12 @@
             <groupId>io.qameta.allure</groupId>
             <artifactId>allure-assertj</artifactId>
             <version>${allure.version}</version>
+        </dependency>
+        <!-- Swagger Coverage: какие эндпоинты и статус-коды из документации API покрыты тестами -->
+        <dependency>
+            <groupId>com.github.viclovsky</groupId>
+            <artifactId>swagger-coverage-rest-assured</artifactId>
+            <version>${swagger-coverage.version}</version>
         </dependency>
     </dependencies>
 

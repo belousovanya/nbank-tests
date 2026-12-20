@@ -6,6 +6,8 @@ import api.models.CreateUserRequest;
 import api.models.LoginUserRequest;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.requesters.CrudRequester;
+import com.github.viclovsky.swagger.coverage.FileSystemOutputWriter;
+import com.github.viclovsky.swagger.coverage.SwaggerCoverageV3RestAssured;
 import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.filter.log.RequestLoggingFilter;
@@ -13,9 +15,12 @@ import io.restassured.filter.log.ResponseLoggingFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import static com.github.viclovsky.swagger.coverage.SwaggerCoverageConstants.OUTPUT_DIRECTORY;
 
 public class RequestSpecs {
     private static final Map<String, String> authHeaders = new ConcurrentHashMap<>();
@@ -29,8 +34,10 @@ public class RequestSpecs {
                 .setAccept(ContentType.JSON)
                 .addFilters(List.of(new RequestLoggingFilter(),
                         new ResponseLoggingFilter(),
-                        new AllureRestAssured()))
-                .setBaseUri(Config.getProperty(Config.SERVER) + Config.getProperty(Config.API_VERSION));
+                        new AllureRestAssured(),
+                        new SwaggerCoverageV3RestAssured(
+                                new FileSystemOutputWriter(Paths.get("target", OUTPUT_DIRECTORY)))))
+                .setBaseUri(Config.getProperty(Config.SERVER));
     }
 
     public static RequestSpecification unauthSpec() {

@@ -46,3 +46,7 @@ test-output/
 .allure/
 allure-results/
 allure-report/
+
+### Swagger Coverage ###
+swagger-coverage-report.html
+swagger-coverage-results.json
