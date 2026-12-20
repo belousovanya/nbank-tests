@@ -11,6 +11,7 @@ import api.models.UpdateProfileResponse;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.ValidatedRequests;
 import api.specs.RequestSpecs;
+import common.helpers.StepLogger;
 import io.restassured.specification.RequestSpecification;
 
 import java.math.BigDecimal;
@@ -30,56 +31,69 @@ public class UserSteps {
     }
 
     public AccountResponse createAccount() {
-        AccountResponse createdAccount = requests.<AccountResponse>request(Endpoint.ACCOUNTS).post();
+        return StepLogger.log("Пользователь создаёт счёт", () -> {
+            AccountResponse createdAccount = requests.<AccountResponse>request(Endpoint.ACCOUNTS).post();
 
-        assertThat(getAccounts())
-                .extracting(AccountResponse::getId)
-                .contains(createdAccount.getId());
+            assertThat(getAccounts())
+                    .extracting(AccountResponse::getId)
+                    .contains(createdAccount.getId());
 
-        return createdAccount;
+            return createdAccount;
+        });
     }
 
     public List<AccountResponse> getAccounts() {
-        return requests.<AccountResponse>request(Endpoint.CUSTOMER_ACCOUNTS).getAll();
+        return StepLogger.log("Пользователь получает список своих счетов", () -> {
+            return requests.<AccountResponse>request(Endpoint.CUSTOMER_ACCOUNTS).getAll();
+        });
     }
 
     public CustomerResponse getProfile() {
-        return requests.<CustomerResponse>request(Endpoint.GET_PROFILE).get();
+        return StepLogger.log("Пользователь получает свой профиль", () -> {
+            return requests.<CustomerResponse>request(Endpoint.GET_PROFILE).get();
+        });
     }
 
     public UpdateProfileResponse changeName(String name) {
-        CustomerNameRequest request = CustomerNameRequest.builder().name(name).build();
-        UpdateProfileResponse updateResponse = requests.<UpdateProfileResponse>request(Endpoint.UPDATE_PROFILE).put(request);
+        return StepLogger.log("Пользователь меняет имя на '" + name + "'", () -> {
+            CustomerNameRequest request = CustomerNameRequest.builder().name(name).build();
+            UpdateProfileResponse updateResponse = requests.<UpdateProfileResponse>request(Endpoint.UPDATE_PROFILE).put(request);
 
-        assertThat(getProfile().getName()).isEqualTo(name);
+            assertThat(getProfile().getName()).isEqualTo(name);
 
-        return updateResponse;
+            return updateResponse;
+        });
     }
 
     public DepositResponse deposit(int accountId, BigDecimal amount) {
-        DepositRequest request = DepositRequest.builder()
-                .accountId(accountId)
-                .amount(amount)
-                .build();
+        return StepLogger.log("Пользователь вносит " + amount + " на счёт с id " + accountId, () -> {
+            DepositRequest request = DepositRequest.builder()
+                    .accountId(accountId)
+                    .amount(amount)
+                    .build();
 
-        DepositResponse depositResponse = requests.<DepositResponse>request(Endpoint.DEPOSIT).post(request);
+            DepositResponse depositResponse = requests.<DepositResponse>request(Endpoint.DEPOSIT).post(request);
 
-        AccountResponse accountFromGet = getAccounts().stream()
-                .filter(account -> account.getId() == accountId)
-                .findFirst()
-                .orElseThrow();
-        assertThat(accountFromGet.getBalance()).isEqualByComparingTo(depositResponse.getBalance());
+            AccountResponse accountFromGet = getAccounts().stream()
+                    .filter(account -> account.getId() == accountId)
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(accountFromGet.getBalance()).isEqualByComparingTo(depositResponse.getBalance());
 
-        return depositResponse;
+            return depositResponse;
+        });
     }
 
     public TransferWithFraudCheckResponse transferWithFraudCheck(int senderAccountId, int receiverAccountId, BigDecimal amount) {
-        TransferRequest request = TransferRequest.builder()
-                .senderAccountId(senderAccountId)
-                .receiverAccountId(receiverAccountId)
-                .amount(amount)
-                .build();
+        return StepLogger.log("Пользователь переводит " + amount + " со счёта с id " + senderAccountId
+                + " на счёт с id " + receiverAccountId + " с проверкой на мошенничество", () -> {
+            TransferRequest request = TransferRequest.builder()
+                    .senderAccountId(senderAccountId)
+                    .receiverAccountId(receiverAccountId)
+                    .amount(amount)
+                    .build();
 
-        return requests.<TransferWithFraudCheckResponse>request(Endpoint.TRANSFER_WITH_FRAUD_CHECK).post(request);
+            return requests.<TransferWithFraudCheckResponse>request(Endpoint.TRANSFER_WITH_FRAUD_CHECK).post(request);
+        });
     }
 }

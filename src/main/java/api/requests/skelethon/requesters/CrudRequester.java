@@ -8,6 +8,7 @@ import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.HttpRequest;
 import api.requests.skelethon.interfaces.CrudEndpointInterface;
 import api.requests.skelethon.interfaces.GetAllEndpointInterface;
+import common.helpers.StepLogger;
 
 import static io.restassured.RestAssured.given;
 
@@ -19,54 +20,54 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface,
 
     @Override
     public ValidatableResponse post() {
-        return given()
+        return StepLogger.log("POST " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .post(endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
     public ValidatableResponse post(BaseModel model) {
-        return given()
+        return StepLogger.log("POST " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .body(model)
                 .post(endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
     public ValidatableResponse getAll() {
-        return given()
+        return StepLogger.log("GET " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .get(endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
     public ValidatableResponse get() {
-        return given()
+        return StepLogger.log("GET " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .get(endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override
     public ValidatableResponse put(BaseModel model) {
-        return given()
+        return StepLogger.log("PUT " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .body(model)
                 .put(endpoint.getUrl())
                 .then()
                 .assertThat()
-                .spec(responseSpecification);
+                .spec(responseSpecification));
     }
 
     @Override

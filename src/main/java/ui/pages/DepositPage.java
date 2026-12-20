@@ -2,6 +2,7 @@ package ui.pages;
 
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
+import common.helpers.StepLogger;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -31,8 +32,9 @@ public class DepositPage extends BasePage<DepositPage> {
     }
 
     public DepositPage deposit(int accountId, String amount) {
-        return selectAccount(accountId)
-                .enterAmount(amount)
-                .clickDeposit();
+        return StepLogger.log("Внести депозит " + amount + " на счёт с id " + accountId,
+                () -> selectAccount(accountId)
+                        .enterAmount(amount)
+                        .clickDeposit());
     }
 }

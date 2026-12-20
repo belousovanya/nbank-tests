@@ -41,3 +41,8 @@ build/
 ### Docker ###
 test-output/
 .env
+
+### Allure ###
+.allure/
+allure-results/
+allure-report/

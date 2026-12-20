@@ -1,5 +1,7 @@
 package common.utils;
 
+import common.helpers.StepLogger;
+
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -16,7 +18,7 @@ public final class RetryUtils {
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
-                result = action.get();
+                result = StepLogger.log("Попытка " + attempt + ": " + description, () -> action.get());
                 if (condition.test(result)) {
                     return result;
                 }
