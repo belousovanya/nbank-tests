@@ -45,6 +45,14 @@ public class ResponseSpecs {
                 .build();
     }
 
+    public static ResponseSpecification requestReturnsUnauthorized() {
+        return requestReturns(HttpStatus.SC_UNAUTHORIZED);
+    }
+
+    public static ResponseSpecification requestReturnsNotFound() {
+        return requestReturns(HttpStatus.SC_NOT_FOUND);
+    }
+
     public static ResponseSpecification requestReturns(int status) {
         return defaultResponseBuilder()
                 .expectStatusCode(status)

@@ -3,6 +3,9 @@ name: Run tests
 # Триггер
 on: [ push, workflow_dispatch ]
 
+permissions:
+  contents: write # Чтобы пайплайн мог записать отчёты в ветку gh-pages
+
 jobs: # Этапы работы пайплайна
   run-tests:
     name: Set up services (review apps) and run tests
@@ -35,8 +38,19 @@ jobs: # Этапы работы пайплайна
           APIBASEURL: http://localhost:4111 # Тесты запускаются на раннере, backend опубликован на его порт 4111
           UIBASEURL: http://nginx # Браузер работает в сети nbank-network, где nginx доступен по имени
 
-      - name: Run Swagger Coverage # Сборка отчёта о покрытии API, swagger-coverage-report.html появится в корне проекта
-        if: always() # Отчёт нужен, даже если тесты упали
+      - name: Download Swagger Coverage # Скачивание утилиты, хеш защищает от подмены файла
+        if: always() # Отчёты нужны, даже если тесты упали
+        run: |
+          curl -fsSL --retry 3 -o swagger-coverage.zip "https://github.com/viclovsky/swagger-coverage/releases/download/$VERSION/swagger-coverage-$VERSION.zip"
+          echo "$SHA256  swagger-coverage.zip" | sha256sum --check
+          unzip -q swagger-coverage.zip
+          mv "swagger-coverage-commandline-$VERSION" .swagger-coverage-commandline
+        env:
+          VERSION: 1.5.0
+          SHA256: b5933a4916f76242f319f4ebce6affb3cb1293ecf34a023d8a47e8c2314e3311
+
+      - name: Run Swagger Coverage # Сборка отчёта о покрытии API: html для людей, json для quality gate
+        if: always()
         run: ./.swagger-coverage-commandline/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
 
       - name: Load test report history # Скачивание ветки gh-pages с отчётами прошлых запусков в папку gh-pages
@@ -46,25 +60,22 @@ jobs: # Этапы работы пайплайна
           ref: gh-pages
           path: gh-pages
 
-      - name: Build test report # Сборка отчёта Allure: результаты текущего запуска + история прошлых
-        uses: simple-elf/allure-report-action@v1.15
+      - name: Build reports # Отчёты лягут в gh-pages/test-report/<номер запуска>
         if: always()
-        with:
-          gh_pages: gh-pages # Папка из предыдущего шага
-          allure_results: target/allure-results # Путь из allure.properties
-          allure_history: allure-history # Папка, которую потом опубликуем
+        run: ./build-reports.sh "${{ github.run_number }}" gh-pages "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
 
-      - name: Build Swagger Coverage report # Копирование отчёта Swagger Coverage рядом с отчётом Allure этого же запуска
-        if: always()
-        run: sudo cp swagger-coverage-report.html allure-history/${{ github.run_number }}/swagger-coverage-report.html
-
-      - name: Publish test report # Отправка папки allure-history в ветку gh-pages, после этого GitHub обновит сайт
+      - name: Publish reports # Отправка папки в ветку gh-pages, после этого GitHub обновит сайт
         uses: peaceiris/actions-gh-pages@v4
         if: always()
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }} # GitHub создаёт этот токен сам на каждый запуск
           publish_branch: gh-pages
-          publish_dir: allure-history
+          publish_dir: gh-pages
+          keep_files: true # Не удалять отчёты, которые параллельно опубликовал другой запуск
+
+      - name: Check API coverage # Quality gate: меньше 50% - пайплайн падает. Стоит после публикации, чтобы отчёт был доступен
+        if: always()
+        run: ./check-api-coverage.sh 50
 
       - name: Clean up services # Остановка сервисов, даже если предыдущие шаги упали
         if: always()

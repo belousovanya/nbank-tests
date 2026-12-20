@@ -73,8 +73,24 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface,
                 .spec(responseSpecification));
     }
 
+    // id подставляется вместо {параметра} в адресе эндпоинта
     @Override
-    public Object delete(long id) {
-        return null;
+    public ValidatableResponse get(long id) {
+        return StepLogger.log("Отправить запрос GET " + endpoint.getUrl() + ", id = " + id, () -> given()
+                .spec(requestSpecification)
+                .get(API_VERSION + endpoint.getUrl(), id)
+                .then()
+                .assertThat()
+                .spec(responseSpecification));
+    }
+
+    @Override
+    public ValidatableResponse delete(long id) {
+        return StepLogger.log("Отправить запрос DELETE " + endpoint.getUrl() + ", id = " + id, () -> given()
+                .spec(requestSpecification)
+                .delete(API_VERSION + endpoint.getUrl(), id)
+                .then()
+                .assertThat()
+                .spec(responseSpecification));
     }
 }

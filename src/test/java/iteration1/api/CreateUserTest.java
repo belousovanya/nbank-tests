@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import api.requests.skelethon.Endpoint;
 import api.requests.skelethon.ValidatedRequests;
 import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.AdminSteps;
 import api.requests.steps.DataBaseSteps;
 import api.requests.steps.UserSteps;
 import api.specs.RequestSpecs;
@@ -151,5 +152,34 @@ public class CreateUserTest extends BaseTest {
         StepLogger.log("Проверить, что пользователя нет в БД", () -> {
             softly.assertThat(DataBaseSteps.getUserByUsername(username)).isNull();
         });
+    }
+
+    @Test
+    @DisplayName("Обычный пользователь не может создать пользователя")
+    public void userCannotCreateUser() {
+        CreateUserRequest user = AdminSteps.createUser();
+        CreateUserRequest newUser = RandomModelGenerator.generate(CreateUserRequest.class);
+
+        new CrudRequester(
+                RequestSpecs.authAsUser(user.getUsername(), user.getPassword()),
+                Endpoint.ADMIN_USER,
+                ResponseSpecs.requestReturnsForbidden())
+                .post(newUser);
+
+        StepLogger.log("Проверить, что пользователя нет в БД", () -> {
+            softly.assertThat(DataBaseSteps.getUserByUsername(newUser.getUsername())).isNull();
+        });
+    }
+
+    @Test
+    @DisplayName("Обычный пользователь не может получить список пользователей")
+    public void userCannotGetAllUsers() {
+        CreateUserRequest user = AdminSteps.createUser();
+
+        new CrudRequester(
+                RequestSpecs.authAsUser(user.getUsername(), user.getPassword()),
+                Endpoint.ADMIN_ALL_USERS,
+                ResponseSpecs.requestReturnsForbidden())
+                .getAll();
     }
 }

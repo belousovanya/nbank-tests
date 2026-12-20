@@ -124,7 +124,7 @@ public class TransferMoneyTest extends BaseUiTest {
 
     @Test
     @DisplayName("Пользователь не может перевести деньги, если имя получателя не совпадает")
-    @Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_transfer_fix)")
+    @Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_swagger_fix)")
     @Bug("Получателю нельзя задать имя: GET /customer/profile после PUT отдаёт name = null, "
             + "поэтому фронт не сверяет имя получателя")
     public void userCannotTransferWhenRecipientNameDoesNotMatch() {

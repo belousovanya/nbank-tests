@@ -4,7 +4,6 @@ import api.dao.TransactionDao;
 import api.dao.TransactionType;
 import common.AccountLimits;
 import common.BaseTest;
-import common.annotations.Bug;
 import api.generators.RandomData;
 import common.helpers.StepLogger;
 import io.restassured.specification.RequestSpecification;
@@ -13,7 +12,6 @@ import api.models.CreateUserRequest;
 import api.models.TransferRequest;
 import api.models.TransferResponse;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -107,8 +105,6 @@ public class TransferMoneyTest extends BaseTest {
 
     @Test
     @DisplayName("Пользователь не может перевести больше максимальной суммы")
-    @Disabled("Баг бэкенда: перевод больше 10000 проходит")
-    @Bug("POST /accounts/transfer с суммой 10000.01 возвращает 200 и переводит деньги, ожидаем 400 (лимит перевода 10000)")
     public void userCannotTransferMoreThanMaxAmount() {
         checkTransferIsRejected(AccountLimits.MAX_TRANSFER.add(AccountLimits.MIN_AMOUNT));
     }
@@ -144,6 +140,26 @@ public class TransferMoneyTest extends BaseTest {
 
         new CrudRequester(senderUserSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnsBadRequest())
                 .post(transferRequest(receiverAccountId, transferAmount));
+
+        StepLogger.log("Проверить балансы через API", () -> {
+            softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance);
+            softly.assertThat(balanceOf(receiverSteps)).isEqualByComparingTo(BigDecimal.ZERO);
+        });
+
+        assertTransferNotSaved(initialBalance);
+    }
+
+    @Test
+    @DisplayName("Пользователь не может перевести деньги с чужого счёта")
+    public void userCannotTransferFromAnotherUsersAccount() {
+        BigDecimal initialBalance = RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT);
+        senderSteps.deposit(senderAccountId, initialBalance);
+
+        CreateUserRequest stranger = AdminSteps.createUser();
+        RequestSpecification strangerSpec = RequestSpecs.authAsUser(stranger.getUsername(), stranger.getPassword());
+
+        new CrudRequester(strangerSpec, Endpoint.TRANSFER, ResponseSpecs.requestReturnsForbidden())
+                .post(transferRequest(receiverAccountId, initialBalance));
 
         StepLogger.log("Проверить балансы через API", () -> {
             softly.assertThat(balanceOf(senderSteps)).isEqualByComparingTo(initialBalance);

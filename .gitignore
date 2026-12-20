@@ -48,5 +48,6 @@ allure-results/
 allure-report/
 
 ### Swagger Coverage ###
+.swagger-coverage-commandline/
 swagger-coverage-report.html
 swagger-coverage-results.json

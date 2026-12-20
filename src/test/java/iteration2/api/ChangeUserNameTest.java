@@ -31,9 +31,6 @@ import api.specs.ResponseSpecs;
 
 import java.util.stream.Stream;
 
-
-@Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_transfer_fix)")
-@Bug("PUT /customer/profile возвращает 200 и новое имя, но GET /customer/profile после этого отдаёт name = null")
 public class ChangeUserNameTest extends BaseTest {
     private CreateUserRequest user;
     private String initialName;
@@ -46,12 +43,13 @@ public class ChangeUserNameTest extends BaseTest {
         userSpec = RequestSpecs.authAsUser(user.getUsername(), user.getPassword());
         userSteps = new UserSteps(userSpec);
 
-        initialName = RandomModelGenerator.generate(CustomerNameRequest.class).getName();
-        userSteps.changeName(initialName);
+        initialName = userSteps.getProfile().getName();
     }
 
     @Test
     @DisplayName("Пользователь может сменить имя на имя из двух слов")
+    @Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_swagger_fix)")
+    @Bug("PUT /customer/profile возвращает 200 и новое имя, но GET /customer/profile после этого отдаёт name = null")
     public void userCanChangeNameToTwoWords() {
         CustomerNameRequest updateRequest = RandomModelGenerator.generate(CustomerNameRequest.class);
 

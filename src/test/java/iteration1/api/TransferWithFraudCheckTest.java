@@ -8,11 +8,16 @@ import api.generators.RandomData;
 import api.models.CreateUserRequest;
 import api.models.FraudCheckRequest;
 import api.models.FraudCheckResponse;
+import api.models.TransferRequest;
 import api.models.TransferWithFraudCheckResponse;
 import api.models.comparison.ModelAssertions;
+import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.steps.AdminSteps;
 import api.requests.steps.DataBaseSteps;
 import api.requests.steps.UserSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import common.AccountLimits;
 import common.BaseTest;
 import common.annotations.Bug;
@@ -20,6 +25,8 @@ import common.annotations.FraudCheckMock;
 import common.helpers.StepLogger;
 import common.mocks.FraudServiceBehavior;
 import common.mocks.FraudServiceMock;
+import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -35,8 +42,10 @@ public class TransferWithFraudCheckTest extends BaseTest {
     private static final String SERVICE_UNAVAILABLE = "Fraud detection service is currently unavailable";
     private static final String SERVER_ERROR = "Unexpected error during fraud check: 500 Server Error: [no body]";
 
+    private RequestSpecification senderSpec;
     private UserSteps senderSteps;
     private int senderAccountId;
+    private RequestSpecification receiverSpec;
     private UserSteps receiverSteps;
     private int receiverAccountId;
 
@@ -46,11 +55,13 @@ public class TransferWithFraudCheckTest extends BaseTest {
     @BeforeEach
     public void prepareUsersAndAccounts() {
         CreateUserRequest sender = AdminSteps.createUser();
-        senderSteps = new UserSteps(sender.getUsername(), sender.getPassword());
+        senderSpec = RequestSpecs.authAsUser(sender.getUsername(), sender.getPassword());
+        senderSteps = new UserSteps(senderSpec);
         senderAccountId = senderSteps.createAccount().getId();
 
         CreateUserRequest receiver = AdminSteps.createUser();
-        receiverSteps = new UserSteps(receiver.getUsername(), receiver.getPassword());
+        receiverSpec = RequestSpecs.authAsUser(receiver.getUsername(), receiver.getPassword());
+        receiverSteps = new UserSteps(receiverSpec);
         receiverAccountId = receiverSteps.createAccount().getId();
 
         initialBalance = RandomData.getAmount(AccountLimits.MIN_AMOUNT, AccountLimits.MAX_DEPOSIT);
@@ -133,6 +144,31 @@ public class TransferWithFraudCheckTest extends BaseTest {
     @FraudCheckMock(behavior = FraudServiceBehavior.SERVER_ERROR)
     public void transferGoesToManualReviewOnServerError(FraudServiceMock fraudService) {
         checkFallbackToManualReview(fraudService, SERVER_ERROR);
+    }
+
+    @Test
+    @DisplayName("Нельзя перевести с проверкой на мошенничество больше, чем есть на счёте")
+    public void userCannotTransferMoreThanAvailableBalance() {
+        checkTransferIsRejected(senderSpec, initialBalance.add(AccountLimits.MIN_AMOUNT),
+                ResponseSpecs.requestReturnsBadRequest());
+    }
+
+    @Test
+    @DisplayName("Нельзя перевести с проверкой на мошенничество деньги с чужого счёта")
+    public void userCannotTransferFromAnotherUsersAccount() {
+        checkTransferIsRejected(receiverSpec, transferAmount, ResponseSpecs.requestReturnsForbidden());
+    }
+
+    private void checkTransferIsRejected(RequestSpecification userSpec, BigDecimal amount, ResponseSpecification expected) {
+        TransferRequest request = TransferRequest.builder()
+                .senderAccountId(senderAccountId)
+                .receiverAccountId(receiverAccountId)
+                .amount(amount)
+                .build();
+
+        new CrudRequester(userSpec, Endpoint.TRANSFER_WITH_FRAUD_CHECK, expected).post(request);
+
+        assertMoneyNotMoved();
     }
 
     private TransferWithFraudCheckResponse transferWithFraudCheck() {

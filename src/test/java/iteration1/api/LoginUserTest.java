@@ -89,4 +89,22 @@ public class LoginUserTest extends BaseTest {
         StepLogger.log("Сверить профиль с пользователем в БД",
                 () -> DaoAndModelAssertions.assertThat(profile, userDao).match());
     }
+
+    @Test
+    @DisplayName("Пользователь не может войти с неверным паролем")
+    public void userCannotLoginWithWrongPassword() {
+        CreateUserRequest user = AdminSteps.createUser();
+
+        LoginUserRequest loginRequest = LoginUserRequest.builder()
+                .username(user.getUsername())
+                .password(user.getPassword() + "1")
+                .build();
+
+        new CrudRequester(
+                RequestSpecs.unauthSpec(),
+                Endpoint.LOGIN,
+                ResponseSpecs.requestReturnsUnauthorized())
+                .post(loginRequest)
+                .header(AuthConstants.HEADER_AUTHORIZATION, Matchers.nullValue());
+    }
 }

@@ -19,11 +19,9 @@ import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import common.AccountLimits;
 import common.BaseTest;
-import common.annotations.Bug;
 import common.helpers.StepLogger;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -101,8 +99,6 @@ public class DepositTest extends BaseTest {
 
     @Test
     @DisplayName("Пользователь не может внести депозит больше максимальной суммы")
-    @Disabled("Баг бэкенда: депозит больше 5000 принимается")
-    @Bug("POST /accounts/deposit с суммой 5000.01 возвращает 200 и зачисляет деньги, ожидаем 400 (лимит депозита 5000)")
     public void userCanNotDepositMoreThanMaxAmount() {
         checkDepositIsRejected(AccountLimits.MAX_DEPOSIT.add(AccountLimits.MIN_AMOUNT));
     }
