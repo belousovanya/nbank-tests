@@ -7,6 +7,8 @@ import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import common.helpers.ScreenshotHelper;
+import common.helpers.StepLogger;
 import org.openqa.selenium.Alert;
 import ui.elements.BaseElement;
 
@@ -26,7 +28,8 @@ public abstract class BasePage<T extends BasePage> {
     public abstract String url();
 
     public T open() {
-        return Selenide.open(url(), (Class<T>) this.getClass());
+        return StepLogger.log("Открыть страницу " + url(),
+                () -> Selenide.open(url(), (Class<T>) this.getClass()));
     }
 
     public <T extends BasePage> T getPage(Class<T> pageClass) {
@@ -34,16 +37,26 @@ public abstract class BasePage<T extends BasePage> {
     }
 
     public T checkAlertMessageAndAccept(String bankAlert) {
-        Alert alert = switchTo().alert(ALERT_TIMEOUT);
-        assertThat(alert.getText()).contains(bankAlert);
-        alert.accept();
-        return (T) this;
+        return checkAlertMessageAndAccept(bankAlert, ALERT_TIMEOUT);
+    }
+
+    protected T checkAlertMessageAndAccept(String bankAlert, Duration timeout) {
+        return StepLogger.log("Проверить и закрыть алерт: " + bankAlert, () -> {
+            Alert alert = switchTo().alert(timeout);
+            assertThat(alert.getText()).contains(bankAlert);
+            alert.accept();
+            // пока алерт открыт, снять экран нельзя, поэтому снимаем страницу сразу после закрытия
+            ScreenshotHelper.attachScreenshot();
+            return (T) this;
+        });
     }
 
     public static void authAsUser(String username, String password) {
-        Selenide.open("/");
-        String userAuthHeader = RequestSpecs.getUserAuthHeader(username, password);
-        executeJavaScript("localStorage.setItem('authToken', arguments[0]);", userAuthHeader);
+        StepLogger.log("Авторизоваться в браузере как '" + username + "'", () -> {
+            Selenide.open("/");
+            String userAuthHeader = RequestSpecs.getUserAuthHeader(username, password);
+            executeJavaScript("localStorage.setItem('authToken', arguments[0]);", userAuthHeader);
+        });
     }
 
     public static void authAsUser(CreateUserRequest createUserRequest) {

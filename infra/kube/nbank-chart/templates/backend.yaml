@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: {{ .Values.replicaCount }} # количество копий пода
+  selector:
+    matchLabels:
+      app: backend # Deployment управляет подами с этим лейблом
+  template: # шаблон пода
+    metadata:
+      labels:
+        app: backend # вешаем лейбл на под
+      annotations: # подсказки для Filebeat, который будет собирать логи
+        co.elastic.logs/enabled: "true"
+        co.elastic.logs/json.keys_under_root: "true" # поля JSON кладём в корень записи
+        co.elastic.logs/json.add_error_key: "true" # помечаем ошибки разбора JSON
+    spec:
+      containers:
+        - name: backend
+          image: nobugsme/nbank:with_fraud_check_with_swagger_fix
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: 4111
+
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/nbank # postgres = имя будущего Service
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef: # берём значение из Secret
+                  name: postgres-credentials
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: password
+            - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+              value: org.postgresql.Driver
+            - name: FRAUD_DETECTION_SERVICE_URL
+              value: http://host.minikube.internal:8090 # твой Mac изнутри кластера
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels:
+    app: backend
+spec:
+  type: NodePort # открывает порт на ноде, доступ снаружи кластера
+  selector:
+    app: backend # направляет трафик на поды с этим лейблом
+  ports:
+    - name: http
+      protocol: TCP
+      port: 4111 # порт самого Service
+      targetPort: 4111 # порт контейнера, куда уходит трафик

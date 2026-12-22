@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data
 @AllArgsConstructor
@@ -19,6 +20,7 @@ public class CreateUserRequest extends BaseModel {
 
     // большие + маленькие + цифры + спецсимволы, всего 12 символов
     @GeneratingRule(regex = "[A-Z]{3}[a-z]{4}[0-9]{3}[!@#$%]{2}")
+    @ToString.Exclude
     private String password;
 
     @GeneratingRule(regex = AuthConstants.ROLE_USER)
