@@ -34,8 +34,24 @@ echo ">>> Сервисы и поды"
 kubectl get svc
 kubectl get pods
 
+echo ">>> Мониторинг: Prometheus и Grafana"
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo add elastic https://helm.elastic.co
+helm repo update
+helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+  -n monitoring --create-namespace -f monitoring-values.yaml || exit 1
+
+echo ">>> Подключаем метрики бэкенда"
+kubectl create secret generic backend-basic-auth \
+  --from-literal=username=admin \
+  --from-literal=password=admin \
+  -n monitoring --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f spring-monitoring.yaml
+
 # Проброс портов: каждую команду запускать в отдельной вкладке
 # kubectl port-forward svc/nginx 3000:80
 # kubectl port-forward svc/backend 4111:4111
 # kubectl port-forward svc/selenoid 4444:4444
 # kubectl port-forward svc/selenoid-ui 8081:8080
+# kubectl port-forward svc/monitoring-kube-prometheus-prometheus -n monitoring 3001:9090
+# kubectl port-forward svc/monitoring-grafana -n monitoring 3002:80

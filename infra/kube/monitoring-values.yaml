@@ -1,0 +1,26 @@
+grafana:
+  enabled: true # ставим Grafana вместе с Prometheus
+  service:
+    type: NodePort
+  adminUser: admin
+  adminPassword: admin # в реальном проекте пароль прячут в секрет
+  sidecar: # помощник, который сам подгружает настройки в Grafana
+    dashboards:
+      enabled: true # готовые дашборды
+    datasources:
+      enabled: true # источники данных, в том числе Prometheus
+
+prometheus:
+  service:
+    type: NodePort
+  prometheusSpec:
+    serviceMonitorSelector:
+      matchLabels:
+        release: monitoring # следим только за ServiceMonitor с этим лейблом
+    maximumStartupDurationSeconds: 600 # сколько ждать запуска Prometheus
+
+nodeExporter:
+  enabled: true # процессор, память и диск ноды
+
+kubeStateMetrics:
+  enabled: true # состояние подов, Deployment и других объектов
