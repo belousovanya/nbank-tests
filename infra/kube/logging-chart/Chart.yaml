@@ -1,0 +1,6 @@
+apiVersion: v2
+name: logging
+description: Elasticsearch and Kibana for NBank logs
+type: application
+version: 0.0.1 # версия чарта
+appVersion: "8.19.0" # версия Elasticsearch и Kibana

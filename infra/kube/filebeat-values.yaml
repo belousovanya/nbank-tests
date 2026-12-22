@@ -1,0 +1,44 @@
+imageTag: 8.19.0
+
+daemonset:
+  extraEnvs: [ ]
+  secretMounts: [ ]
+  filebeatConfig:
+    filebeat.yml: |
+      filebeat.autodiscover:
+        providers:
+          - type: kubernetes
+            node: ${NODE_NAME}
+            hints.enabled: true # смотреть на аннотации co.elastic.logs
+            hints.default_config.enabled: false # остальные поды не собирать
+
+      processors:
+        # выбросить строки без logger_name, например SQL-запросы
+        - drop_event:
+            when:
+              not:
+                has_fields: ["logger_name"]
+        # разложить запись о переводе по полям
+        - dissect:
+            when:
+              contains:
+                message: "Transfer request"
+            field: message
+            tokenizer: "Transfer request: user='%{user}', from=%{from}, to=%{to}, amount=%{amount|float}"
+            target_prefix: transfer
+      
+              # достать логин пользователя из текста записи
+        - script:
+            lang: javascript
+            source: |
+              function process(event) {
+                var found = /(?:user|by)[ =]'([^']+)'/i.exec(event.Get("message"));
+                if (found) event.Put("bank.user", found[1]);
+              }
+
+      output.elasticsearch:
+        hosts: ["http://elasticsearch:9200"]
+
+      setup.template.append_fields:
+        - name: transfer.amount
+          type: double # сумма с копейками

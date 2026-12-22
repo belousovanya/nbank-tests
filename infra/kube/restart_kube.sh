@@ -48,6 +48,10 @@ kubectl create secret generic backend-basic-auth \
   -n monitoring --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f spring-monitoring.yaml
 
+echo ">>> Устанавливаем логирование"
+helm upgrade --install logging ./logging-chart -n logging --create-namespace || exit 1
+helm upgrade --install filebeat elastic/filebeat -n logging -f filebeat-values.yaml || exit 1
+
 # Проброс портов: каждую команду запускать в отдельной вкладке
 # kubectl port-forward svc/nginx 3000:80
 # kubectl port-forward svc/backend 4111:4111
@@ -55,3 +59,4 @@ kubectl apply -f spring-monitoring.yaml
 # kubectl port-forward svc/selenoid-ui 8081:8080
 # kubectl port-forward svc/monitoring-kube-prometheus-prometheus -n monitoring 3001:9090
 # kubectl port-forward svc/monitoring-grafana -n monitoring 3002:80
+# kubectl port-forward svc/kibana -n logging 5601:5601
