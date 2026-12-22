@@ -3,6 +3,7 @@ package ui.pages;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
+import common.helpers.StepLogger;
 import org.openqa.selenium.Keys;
 
 import static com.codeborne.selenide.Selenide.$;
@@ -17,28 +18,36 @@ public class EditProfilePage extends BasePage<EditProfilePage> {
     }
 
     public EditProfilePage checkCurrentName(String name) {
-        nameInput.shouldHave(Condition.value(name));
-        return this;
+        return StepLogger.log("Проверить, что в поле указано имя '" + name + "'", () -> {
+            nameInput.shouldHave(Condition.value(name));
+            return this;
+        });
     }
 
     public EditProfilePage changeName(String newName) {
-        nameInput.setValue(newName);
-        return this;
+        return StepLogger.log("Ввести новое имя '" + newName + "'", () -> {
+            nameInput.setValue(newName);
+            return this;
+        });
     }
 
     public EditProfilePage saveChanges() {
-        saveChangesButton.click();
-        return this;
+        return StepLogger.log("Сохранить изменения", () -> {
+            saveChangesButton.click();
+            return this;
+        });
     }
 
     public EditProfilePage clearName() {
-        String currentValue = nameInput.getValue();
+        return StepLogger.log("Очистить поле имени", () -> {
+            String currentValue = nameInput.getValue();
 
-        nameInput.sendKeys(Keys.END);
-        nameInput.sendKeys(Keys.BACK_SPACE.toString().repeat(currentValue.length()));
+            nameInput.sendKeys(Keys.END);
+            nameInput.sendKeys(Keys.BACK_SPACE.toString().repeat(currentValue.length()));
 
-        nameInput.shouldHave(Condition.exactValue(""));
-        return this;
+            nameInput.shouldHave(Condition.exactValue(""));
+            return this;
+        });
     }
 
     public UserDashboard goToUserDashboard() {

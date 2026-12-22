@@ -1,6 +1,7 @@
 package api.models.comparison;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,12 +19,21 @@ public class ModelComparator {
             Object value1 = getFieldValue(request, requestField);
             Object value2 = getFieldValue(response, responseField);
 
-            if (!Objects.equals(String.valueOf(value1), String.valueOf(value2))) {
+            if (!valuesEqual(value1, value2)) {
                 mismatches.add(new Mismatch(requestField + " -> " + responseField, value1, value2));
             }
         }
 
         return new ComparisonResult(mismatches);
+    }
+
+    // числа сравниваем по значению: 100.0 из API и 100.00 из БД (numeric) — это одно и то же,
+    // а int id из DTO и Long id из DAO тоже должны совпасть
+    private static boolean valuesEqual(Object value1, Object value2) {
+        if (value1 instanceof Number && value2 instanceof Number) {
+            return new BigDecimal(value1.toString()).compareTo(new BigDecimal(value2.toString())) == 0;
+        }
+        return Objects.equals(String.valueOf(value1), String.valueOf(value2));
     }
 
     private static Object getFieldValue(Object obj, String fieldName) {
