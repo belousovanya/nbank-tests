@@ -1,0 +1,25 @@
+apiVersion: monitoring.coreos.com/v1 # тип объекта добавил чарт мониторинга
+kind: ServiceMonitor
+metadata:
+  name: spring-bank-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring # по этому лейблу Prometheus находит ServiceMonitor
+spec:
+  selector:
+    matchLabels:
+      app: backend # ищем Service с этим лейблом
+  namespaceSelector:
+    matchNames:
+      - default # в этом namespace лежит бэкенд
+  endpoints:
+    - port: http # имя порта из Service бэкенда
+      path: /actuator/prometheus # адрес с метриками
+      interval: 15s # как часто собирать
+      basicAuth:
+        username:
+          name: backend-basic-auth # имя секрета
+          key: username
+        password:
+          name: backend-basic-auth
+          key: password

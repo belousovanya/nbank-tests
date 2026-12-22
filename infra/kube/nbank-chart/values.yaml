@@ -1,0 +1,2 @@
+replicaCount: 1 # количество копий бэкенда и фронтенда
+imagePullPolicy: IfNotPresent # когда скачивать образы
