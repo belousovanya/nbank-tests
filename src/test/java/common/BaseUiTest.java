@@ -8,8 +8,11 @@ import common.extensions.AllureSelenideExtension;
 import common.extensions.BrowserMatchExtension;
 import common.extensions.EnvironmentMatchExtension;
 import common.extensions.UserSessionExtension;
+import common.helpers.StepLogger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.openqa.selenium.UnexpectedAlertBehaviour;
+import org.openqa.selenium.remote.CapabilityType;
 
 import java.util.Map;
 
@@ -30,11 +33,15 @@ public class BaseUiTest extends BaseTest {
         Configuration.browserCapabilities.setCapability("selenoid:options",
                 Map.of("enableVNC", true, "enableLog", true)
         );
+        // По умолчанию любая команда, в том числе скриншот, молча закрывает открытый алерт,
+        // и проверить его текст уже нельзя. С IGNORE алерт остаётся, пока тест сам его не закроет
+        Configuration.browserCapabilities.setCapability(
+                CapabilityType.UNHANDLED_PROMPT_BEHAVIOUR, UnexpectedAlertBehaviour.IGNORE);
     }
 
     @AfterEach
     public void closeBrowser() {
-        Selenide.closeWebDriver();
+        StepLogger.log("Закрыть браузер", () -> Selenide.closeWebDriver());
     }
 
     private static String browserSizeFor(String environment) {

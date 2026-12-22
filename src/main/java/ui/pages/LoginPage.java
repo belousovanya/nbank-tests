@@ -1,6 +1,7 @@
 package ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.SetValueOptions;
 import common.helpers.StepLogger;
 
 import static com.codeborne.selenide.Selenide.$;
@@ -20,17 +21,19 @@ public class LoginPage extends BasePage<LoginPage> {
     public LoginPage login(String username, String password) {
         return StepLogger.log("Войти на странице логина как '" + username + "'", () -> {
             usernameInput.sendKeys(username);
-            passwordInput.sendKeys(password);
+            passwordInput.setValue(SetValueOptions.withText(password).sensitive());
             button.click();
             return this;
         });
     }
 
     public LoginPage checkUserIsNotLoggedIn() {
-        webdriver().shouldHave(urlContaining(url()));
-        assertThat(localStorage().containsItem("authToken"))
-                .as("Токен не должен сохраниться в localStorage")
-                .isFalse();
-        return this;
+        return StepLogger.log("Проверить, что пользователь не вошёл", () -> {
+            webdriver().shouldHave(urlContaining(url()));
+            assertThat(localStorage().containsItem("authToken"))
+                    .as("Токен не должен сохраниться в localStorage")
+                    .isFalse();
+            return this;
+        });
     }
 }

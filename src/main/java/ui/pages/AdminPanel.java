@@ -4,6 +4,7 @@ import api.configs.Config;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.SetValueOptions;
 import common.helpers.StepLogger;
 import common.utils.RetryUtils;
 import lombok.Getter;
@@ -30,7 +31,7 @@ public class AdminPanel extends BasePage<AdminPanel> {
     public AdminPanel createUser(String username, String password) {
         return StepLogger.log("Создать пользователя '" + username + "' в админке", () -> {
             usernameInput.sendKeys(username);
-            passwordInput.sendKeys(password);
+            passwordInput.setValue(SetValueOptions.withText(password).sensitive());
             addUserButton.click();
             return this;
         });

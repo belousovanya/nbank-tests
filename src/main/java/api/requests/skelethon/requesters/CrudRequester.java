@@ -20,7 +20,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface,
 
     @Override
     public ValidatableResponse post() {
-        return StepLogger.log("POST " + endpoint.getUrl(), () -> given()
+        return StepLogger.log("Отправить запрос POST " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .post(endpoint.getUrl())
                 .then()
@@ -30,7 +30,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface,
 
     @Override
     public ValidatableResponse post(BaseModel model) {
-        return StepLogger.log("POST " + endpoint.getUrl(), () -> given()
+        return StepLogger.log("Отправить запрос POST " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .body(model)
                 .post(endpoint.getUrl())
@@ -41,7 +41,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface,
 
     @Override
     public ValidatableResponse getAll() {
-        return StepLogger.log("GET " + endpoint.getUrl(), () -> given()
+        return StepLogger.log("Отправить запрос GET " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .get(endpoint.getUrl())
                 .then()
@@ -51,7 +51,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface,
 
     @Override
     public ValidatableResponse get() {
-        return StepLogger.log("GET " + endpoint.getUrl(), () -> given()
+        return StepLogger.log("Отправить запрос GET " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .get(endpoint.getUrl())
                 .then()
@@ -61,7 +61,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface,
 
     @Override
     public ValidatableResponse put(BaseModel model) {
-        return StepLogger.log("PUT " + endpoint.getUrl(), () -> given()
+        return StepLogger.log("Отправить запрос PUT " + endpoint.getUrl(), () -> given()
                 .spec(requestSpecification)
                 .body(model)
                 .put(endpoint.getUrl())

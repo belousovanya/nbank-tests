@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.util.List;
 
@@ -14,6 +15,7 @@ import java.util.List;
 public class CustomerResponse extends BaseModel {
     private long id;
     private String username;
+    @ToString.Exclude
     private String password;
     private String name;
     private String role;

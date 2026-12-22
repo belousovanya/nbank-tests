@@ -17,18 +17,24 @@ public class DepositPage extends BasePage<DepositPage> {
     }
 
     public DepositPage selectAccount(int accountId) {
-        accountSelector.selectOptionByValue(String.valueOf(accountId));
-        return this;
+        return StepLogger.log("Выбрать счёт с id " + accountId, () -> {
+            accountSelector.selectOptionByValue(String.valueOf(accountId));
+            return this;
+        });
     }
 
     public DepositPage enterAmount(String amount) {
-        amountInput.setValue(amount);
-        return this;
+        return StepLogger.log("Ввести сумму '" + amount + "'", () -> {
+            amountInput.setValue(amount);
+            return this;
+        });
     }
 
     public DepositPage clickDeposit() {
-        depositButton.click();
-        return this;
+        return StepLogger.log("Нажать кнопку депозита", () -> {
+            depositButton.click();
+            return this;
+        });
     }
 
     public DepositPage deposit(int accountId, String amount) {
