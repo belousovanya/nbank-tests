@@ -21,6 +21,7 @@ import common.AccountLimits;
 import common.BaseTest;
 import common.annotations.Bug;
 import common.helpers.StepLogger;
+import io.qameta.allure.Issue;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -101,6 +102,8 @@ public class DepositTest extends BaseTest {
 
     @Test
     @DisplayName("Пользователь не может внести депозит больше максимальной суммы")
+    // Баг-трекер: https://github.com/belousovanya/nbank-tests/issues/34
+    @Issue("34")
     @Disabled("Баг бэкенда: депозит больше 5000 принимается")
     @Bug("POST /accounts/deposit с суммой 5000.01 возвращает 200 и зачисляет деньги, ожидаем 400 (лимит депозита 5000)")
     public void userCanNotDepositMoreThanMaxAmount() {

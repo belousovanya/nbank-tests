@@ -12,6 +12,7 @@ import common.annotations.Bug;
 import common.annotations.UserSession;
 import common.helpers.StepLogger;
 import common.storage.SessionStorage;
+import io.qameta.allure.Issue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -124,6 +125,8 @@ public class TransferMoneyTest extends BaseUiTest {
 
     @Test
     @DisplayName("Пользователь не может перевести деньги, если имя получателя не совпадает")
+    // Баг-трекер: https://github.com/belousovanya/nbank-tests/issues/33
+    @Issue("33")
     @Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_transfer_fix)")
     @Bug("Получателю нельзя задать имя: GET /customer/profile после PUT отдаёт name = null, "
             + "поэтому фронт не сверяет имя получателя")

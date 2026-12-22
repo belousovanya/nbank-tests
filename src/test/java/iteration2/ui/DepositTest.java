@@ -12,6 +12,7 @@ import common.annotations.Bug;
 import common.annotations.UserSession;
 import common.helpers.StepLogger;
 import common.storage.SessionStorage;
+import io.qameta.allure.Issue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -42,6 +43,8 @@ public class DepositTest extends BaseUiTest {
     @DisplayName("Пользователь может внести депозит")
     @ParameterizedTest(name = "[{index}] {0}")
     @MethodSource("validDepositAmounts")
+    // Баг-трекер: https://github.com/belousovanya/nbank-tests/issues/32
+    @Issue("32")
     @Disabled("Баг фронтенда: страница депозита отправляет запрос в старом формате")
     @Bug("Страница /deposit отправляет в POST /accounts/deposit поля id, accountNumber, balance, "
             + "а бэкенд with_fraud_check_with_transfer_fix ждёт accountId и amount: депозит не проходит, "

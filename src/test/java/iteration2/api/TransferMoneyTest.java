@@ -7,6 +7,7 @@ import common.BaseTest;
 import common.annotations.Bug;
 import api.generators.RandomData;
 import common.helpers.StepLogger;
+import io.qameta.allure.Issue;
 import io.restassured.specification.RequestSpecification;
 import api.models.AccountResponse;
 import api.models.CreateUserRequest;
@@ -107,6 +108,8 @@ public class TransferMoneyTest extends BaseTest {
 
     @Test
     @DisplayName("Пользователь не может перевести больше максимальной суммы")
+    // Баг-трекер: https://github.com/belousovanya/nbank-tests/issues/35
+    @Issue("35")
     @Disabled("Баг бэкенда: перевод больше 10000 проходит")
     @Bug("POST /accounts/transfer с суммой 10000.01 возвращает 200 и переводит деньги, ожидаем 400 (лимит перевода 10000)")
     public void userCannotTransferMoreThanMaxAmount() {
