@@ -1,0 +1,90 @@
+name: Run tests
+
+# Триггер
+on: [ push, workflow_dispatch ]
+
+permissions:
+  contents: write # Чтобы пайплайн мог записать отчёты в ветку gh-pages
+
+jobs: # Этапы работы пайплайна
+  run-tests:
+    name: Set up services (review apps) and run tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # Чтобы зависший запуск не висел до лимита GitHub в 6 часов
+    steps: # Шаги внутри job
+      - name: Checkout repository # Копирование файлов репозитория внутрь CI агента
+        uses: actions/checkout@v4
+
+      - name: Set up JDK # Установка JDK для работы с проектом
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'corretto'
+          java-version: '21'
+
+      - name: Cache Maven repository # Кэширование репозитория Maven для ускорения сборки
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Set up QEMU # Образ бэкенда собран только под ARM, а раннер GitHub - amd64, поэтому нужна эмуляция
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Set up services # Настройка сервисов, например, запуск Docker контейнеров
+        run: cd infra/docker_compose && bash restart_docker.sh && cd ../..
+
+      - name: Wait for backend # С эмуляцией бэкенд стартует дольше, без ожидания тесты начнутся раньше него
+        run: curl -fsS -o /dev/null --retry 120 --retry-delay 3 --retry-all-errors http://localhost:4111/v3/api-docs
+
+      - name: Run tests # Запуск тестов с Maven
+        run: ./mvnw clean test -q
+        env:
+          APIBASEURL: http://localhost:4111 # Тесты запускаются на раннере, backend опубликован на его порт 4111
+          UIBASEURL: http://nginx # Браузер работает в сети nbank-network, где nginx доступен по имени
+
+      - name: Download Swagger Coverage # Скачивание утилиты, хеш защищает от подмены файла
+        if: always() # Отчёты нужны, даже если тесты упали
+        run: |
+          curl -fsSL --retry 3 -o swagger-coverage.zip "https://github.com/viclovsky/swagger-coverage/releases/download/$VERSION/swagger-coverage-$VERSION.zip"
+          echo "$SHA256  swagger-coverage.zip" | sha256sum --check
+          unzip -q swagger-coverage.zip
+          mv "swagger-coverage-commandline-$VERSION" .swagger-coverage-commandline
+        env:
+          VERSION: 1.5.0
+          SHA256: b5933a4916f76242f319f4ebce6affb3cb1293ecf34a023d8a47e8c2314e3311
+
+      - name: Run Swagger Coverage # Сборка отчёта о покрытии API: html для людей, json для quality gate
+        if: always()
+        run: ./.swagger-coverage-commandline/bin/swagger-coverage-commandline -s http://localhost:4111/v3/api-docs -i target/swagger-coverage-output
+
+      - name: Load test report history # Скачивание ветки gh-pages с отчётами прошлых запусков в папку gh-pages
+        uses: actions/checkout@v4
+        if: always()
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Build reports # Отчёты лягут в gh-pages/test-report/<номер запуска>
+        if: always()
+        run: ./build-reports.sh "${{ github.run_number }}" gh-pages "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+
+      - name: Publish reports # Отправка папки в ветку gh-pages, после этого GitHub обновит сайт
+        uses: peaceiris/actions-gh-pages@v4
+        if: always()
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }} # GitHub создаёт этот токен сам на каждый запуск
+          publish_branch: gh-pages
+          publish_dir: gh-pages
+          keep_files: true # Не удалять отчёты, которые параллельно опубликовал другой запуск
+
+      - name: Check API coverage # Quality gate: меньше 50% - пайплайн падает. Стоит после публикации, чтобы отчёт был доступен
+        if: always()
+        run: ./check-api-coverage.sh 50
+
+      - name: Clean up services # Остановка сервисов, даже если предыдущие шаги упали
+        if: always()
+        run: cd infra/docker_compose && docker compose down

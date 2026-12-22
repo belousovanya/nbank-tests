@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: selenoid
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: selenoid
+  template:
+    metadata:
+      labels:
+        app: selenoid
+    spec:
+      hostNetwork: true # под использует сеть ноды, чтобы видеть контейнеры браузеров
+      containers:
+        - name: selenoid
+          image: aerokube/selenoid:latest
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          args: ["-container-network", "bridge"] # сеть, в которой создаются браузеры
+          ports:
+            - containerPort: 4444
+          env:
+            - name: DOCKER_API_VERSION
+              value: "1.44" # как в Compose, кавычки обязательны
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+            - name: selenoid-config
+              mountPath: /etc/selenoid
+              readOnly: true
+      volumes:
+        - name: docker-sock
+          hostPath: # берём файл прямо с ноды
+            path: /var/run/docker.sock
+        - name: selenoid-config
+          configMap:
+            name: selenoid-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: selenoid
+  labels:
+    app: selenoid
+spec:
+  type: NodePort # тесты подключаются снаружи
+  selector:
+    app: selenoid
+  ports:
+    - name: http
+      protocol: TCP
+      port: 4444
+      targetPort: 4444

@@ -41,6 +41,11 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
     }
 
     @Override
+    public T get(long id) {
+        return (T) crudRequester.get(id).extract().as(endpoint.getResponseModel());
+    }
+
+    @Override
     public T put(BaseModel model) {
         return (T) crudRequester.put(model).extract().as(endpoint.getResponseModel());
     }

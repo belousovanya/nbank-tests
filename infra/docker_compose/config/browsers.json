@@ -1,0 +1,47 @@
+{
+  "firefox": {
+    "default": "124.0",
+    "versions": {
+      "89.0": {
+        "image": "selenoid/vnc:firefox_89.0",
+        "port": "4444",
+        "path": "/wd/hub"
+      },
+      "124.0": {
+        "image": "selenoid/vnc:firefox_124.0",
+        "port": "4444",
+        "path": "/wd/hub"
+      }
+    }
+  },
+  "chrome": {
+    "default": "124.0",
+    "versions": {
+      "91.0": {
+        "image": "selenoid/vnc:chrome_91.0",
+        "port": "4444",
+        "path": "/"
+      },
+      "124.0": {
+        "image": "selenoid/vnc:chrome_124.0",
+        "port": "4444",
+        "path": "/"
+      }
+    }
+  },
+  "opera": {
+    "default": "76.0",
+    "versions": {
+      "76.0": {
+        "image": "selenoid/vnc:opera_76.0",
+        "port": "4444",
+        "path": "/wd/hub"
+      },
+      "109.0": {
+        "image": "selenoid/vnc:opera_109.0",
+        "port": "4444",
+        "path": "/"
+      }
+    }
+  }
+}
