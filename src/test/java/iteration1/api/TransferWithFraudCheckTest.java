@@ -25,6 +25,7 @@ import common.annotations.FraudCheckMock;
 import common.helpers.StepLogger;
 import common.mocks.FraudServiceBehavior;
 import common.mocks.FraudServiceMock;
+import io.qameta.allure.Issue;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import org.junit.jupiter.api.BeforeEach;
@@ -114,6 +115,8 @@ public class TransferWithFraudCheckTest extends BaseTest {
 
     @Test
     @DisplayName("Перевод требует верификации по флагу additionalVerificationRequired")
+    // Баг-трекер: https://github.com/belousovanya/nbank-tests/issues/36
+    @Issue("36")
     @Disabled("Баг бэкенда: перевод проходит, хотя Fraud Service требует доп. верификацию")
     @Bug("decision=APPROVED и additionalVerificationRequired=true: банк возвращает status=APPROVED и переводит деньги, "
             + "ожидаем VERIFICATION_REQUIRED")
@@ -124,6 +127,8 @@ public class TransferWithFraudCheckTest extends BaseTest {
 
     @Test
     @DisplayName("Перевод уходит на ручную проверку, если Fraud Service долго не отвечает")
+    // Баг-трекер: https://github.com/belousovanya/nbank-tests/issues/37
+    @Issue("37")
     @Disabled("Баг бэкенда: банк не прерывает ожидание ответа Fraud Service")
     @Bug("Fraud Service отвечает через 60 секунд: банк дожидается ответа и проводит перевод, "
             + "ожидаем fallback в MANUAL_REVIEW_REQUIRED")

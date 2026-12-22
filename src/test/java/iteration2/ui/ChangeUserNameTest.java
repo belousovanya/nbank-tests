@@ -7,6 +7,7 @@ import common.annotations.Bug;
 import common.annotations.UserSession;
 import common.helpers.StepLogger;
 import common.storage.SessionStorage;
+import io.qameta.allure.Issue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +18,8 @@ import ui.pages.EditProfilePage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @UserSession
+// Баг-трекер: https://github.com/belousovanya/nbank-tests/issues/33
+@Issue("33")
 @Disabled("Баг бэкенда: новое имя не сохраняется (образ with_fraud_check_with_swagger_fix)")
 @Bug("PUT /customer/profile возвращает 200 и новое имя, но GET /customer/profile после этого отдаёт name = null")
 public class ChangeUserNameTest extends BaseUiTest {
