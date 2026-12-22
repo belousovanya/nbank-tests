@@ -1,6 +1,20 @@
 package api.requests.skelethon;
 
-import api.models.*;
+import api.models.AccountResponse;
+import api.models.BaseModel;
+import api.models.CreateUserRequest;
+import api.models.CreateUserResponse;
+import api.models.CustomerNameRequest;
+import api.models.CustomerResponse;
+import api.models.DepositRequest;
+import api.models.DepositResponse;
+import api.models.FraudStatusResponse;
+import api.models.LoginUserRequest;
+import api.models.LoginUserResponse;
+import api.models.TransferRequest;
+import api.models.TransferResponse;
+import api.models.TransferWithFraudCheckResponse;
+import api.models.UpdateProfileResponse;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.apache.http.HttpStatus;
@@ -46,7 +60,7 @@ public enum Endpoint {
     DEPOSIT(
             "/accounts/deposit",
             DepositRequest.class,
-            AccountResponse.class,
+            DepositResponse.class,
             HttpStatus.SC_OK
     ),
 
@@ -54,6 +68,13 @@ public enum Endpoint {
             "/accounts/transfer",
             TransferRequest.class,
             TransferResponse.class,
+            HttpStatus.SC_OK
+    ),
+
+    TRANSFER_WITH_FRAUD_CHECK(
+            "/accounts/transfer-with-fraud-check",
+            TransferRequest.class,
+            TransferWithFraudCheckResponse.class,
             HttpStatus.SC_OK
     ),
 
@@ -68,6 +89,28 @@ public enum Endpoint {
             "/customer/profile",
             BaseModel.class,
             CustomerResponse.class,
+            HttpStatus.SC_OK
+    ),
+
+    // Бэкенд отвечает простым текстом, поэтому модели ответа нет
+    ADMIN_DELETE_USER(
+            "/admin/users/{id}",
+            BaseModel.class,
+            BaseModel.class,
+            HttpStatus.SC_OK
+    ),
+
+    ACCOUNT_TRANSACTIONS(
+            "/accounts/{accountId}/transactions",
+            BaseModel.class,
+            BaseModel.class,
+            HttpStatus.SC_OK
+    ),
+
+    FRAUD_STATUS(
+            "/accounts/fraud-check/{transactionId}",
+            BaseModel.class,
+            FraudStatusResponse.class,
             HttpStatus.SC_OK
     );
 
