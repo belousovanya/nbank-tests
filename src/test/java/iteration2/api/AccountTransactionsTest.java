@@ -10,6 +10,7 @@ import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import common.AccountLimits;
 import common.annotations.Bug;
+import io.qameta.allure.Issue;
 import io.restassured.specification.RequestSpecification;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,8 @@ public class AccountTransactionsTest {
 
     @Test
     @DisplayName("Пользователь может получить транзакции своего счёта")
+    // Баг-трекер: https://github.com/belousovanya/nbank-tests/issues/38
+    @Issue("38")
     @Disabled("Баг бэкенда: список транзакций своего счёта не отдаётся (образ with_fraud_check_with_swagger_fix)")
     @Bug("GET /accounts/{accountId}/transactions для своего счёта возвращает 500, ожидаем 200 и список транзакций")
     public void userCanGetOwnTransactions() {
