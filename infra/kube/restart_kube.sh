@@ -4,7 +4,9 @@
 cd "$(dirname "$0")" || exit 1
 
 echo ">>> Запуск кластера"
-minikube start --driver=docker --container-runtime=docker --cpus=4 --memory=6000 || exit 1
+if ! minikube status > /dev/null 2>&1; then
+  minikube start --driver=docker --container-runtime=docker --cpus=4 --memory=6000 || exit 1
+fi
 
 # Создаёт ConfigMap из файла или обновляет, если он уже есть
 apply_configmap() {
@@ -15,6 +17,12 @@ echo ">>> ConfigMap с настройками"
 apply_configmap postgres-init ../docker_compose/init-scripts/01-init-db.sql
 apply_configmap nginx-conf ../docker_compose/config/nginx.conf
 apply_configmap selenoid-config ./nbank-chart/files/browsers.json
+
+echo ">>> Секрет с доступом к базе"
+kubectl create secret generic postgres-credentials \
+  --from-literal=username=postgres \
+  --from-literal=password=postgres \
+  --dry-run=client -o yaml | kubectl apply -f -
 
 echo ">>> Установка Helm-чарта"
 helm upgrade --install nbank ./nbank-chart || exit 1

@@ -2,5 +2,5 @@ apiVersion: v2 # формат чарта, v2 для современных ве�
 name: nbank # имя чарта
 description: A Helm chart for NBank
 type: application
-version: 0.0.1 # версия чарта, увеличиваем при изменении шаблонов
+version: 0.0.2 # версия чарта, увеличиваем при изменении шаблонов
 appVersion: "1.0.0" # версия приложения, просто для информации

@@ -22,9 +22,15 @@ spec:
             - name: POSTGRES_DB
               value: nbank
             - name: POSTGRES_USER
-              value: postgres
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: username
             - name: POSTGRES_PASSWORD
-              value: postgres
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: password
           readinessProbe: # аналог healthcheck из Compose
             exec:
               command: ["pg_isready", "-U", "postgres", "-d", "nbank"]
